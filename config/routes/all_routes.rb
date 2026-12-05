@@ -139,7 +139,12 @@ namespace :total_costs do
 end
 resources :land_places, except: [:show]
 resources :cost_types, except: [:show]
-resources :organizations, param: nil, only: [:edit, :update]
+resources :organizations, param: nil, only: [:edit, :update] do
+  member do
+    post :issue_printer_token
+    delete :revoke_printer_token
+  end
+end
 resources :systems, param: nil, only: [:edit, :update]
 resources :land_costs, param: "land_id", only: [:index, :create, :edit, :update] do
   collection do
@@ -225,6 +230,20 @@ end
 resources :print_jobs, only: [:index] do
   member do
     patch :cancel
+  end
+end
+# 印刷エージェント(ラズパイ)用API(#1364)
+namespace :api do
+  namespace :printer do
+    resources :jobs, only: [] do
+      collection do
+        post :claim
+      end
+      member do
+        get :pdf
+        post :result
+      end
+    end
   end
 end
 namespace :statistics do

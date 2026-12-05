@@ -2,6 +2,7 @@ require "application_system_test_case"
 
 class AdminFormTabsTest < ApplicationSystemTestCase
   setup do
+    block_google_maps
     @user = users(:users1)
     @organization = organizations(:org)
     @system = systems(:s2015)

@@ -97,4 +97,55 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#organization-basic-tab:not(.active)"
     assert_select "#organization-basic-tab .badge", count: 0
   end
+
+  test "印刷のタイムアウトを変更できる" do
+    patch organization_path(@organization), params: { organization: { print_job_timeout_minutes: 30 } }
+
+    assert_redirected_to menu_index_path
+    assert_equal 30, @organization.reload.print_job_timeout_minutes
+  end
+
+  test "印刷のタイムアウトが範囲外なら連携タブに印を付ける" do
+    patch organization_path(@organization), params: { organization: { print_job_timeout_minutes: 61 } }
+
+    assert_response :unprocessable_content
+    assert_select "#organization-links-tab.active .badge", text: "!"
+  end
+
+  test "印刷エージェントのトークンを発行し、次の画面で1回だけ表示する" do
+    post issue_printer_token_organization_path(@organization)
+
+    assert_redirected_to edit_organization_path(@organization, tab: "links")
+    follow_redirect!
+    token = css_select("#printer_token").first["value"]
+    assert_equal @organization, Organization.authenticate_printer_token(token)
+    assert_select "#flash_messages", text: /#{token}/, count: 0
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_select "#organization-links-tab.active"
+    assert_select "#printer_token_status", text: "発行済み"
+
+    get edit_organization_path(@organization)
+    assert_select "#printer_token", count: 0
+    assert_not_includes response.headers["Cache-Control"].to_s, "no-store"
+    assert_not_includes response.body, token
+  end
+
+  test "印刷エージェントのトークンを無効化する" do
+    token = @organization.issue_printer_token!
+
+    delete revoke_printer_token_organization_path(@organization)
+
+    assert_redirected_to edit_organization_path(@organization, tab: "links")
+    assert_nil Organization.authenticate_printer_token(token)
+  end
+
+  test "印刷エージェントのトークンはシステム管理者以外は発行・無効化できない" do
+    token = @organization.issue_printer_token!
+    login_as(users(:user_manager))
+
+    post issue_printer_token_organization_path(@organization)
+    delete revoke_printer_token_organization_path(@organization)
+
+    assert_equal @organization, Organization.authenticate_printer_token(token)
+  end
 end
