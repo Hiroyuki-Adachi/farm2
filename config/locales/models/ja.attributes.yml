@@ -257,6 +257,7 @@ ja:
         line_channel_id: "LINEチャネルID"
         line_channel_access_token: "LINEアクセストークン"
         line_channel_secret: "LINEチャネルシークレット"
+        print_job_timeout_minutes: "印刷のタイムアウト(分)"
 
       section:
         name: 名称

@@ -77,4 +77,55 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @organization.line_channel_access_token
     assert_nil @organization.line_channel_secret
   end
+
+  test "印刷のタイムアウトを変更できる" do
+    patch organization_path(@organization), params: { organization: { print_job_timeout_minutes: 30 } }
+
+    assert_redirected_to menu_index_path
+    assert_equal 30, @organization.reload.print_job_timeout_minutes
+  end
+
+  test "印刷のタイムアウトが範囲外ならエラーを表示する" do
+    patch organization_path(@organization), params: { organization: { print_job_timeout_minutes: 61 } }
+
+    assert_response :unprocessable_content
+    assert_select "#organization_print_job_timeout_minutes[value='61']"
+    assert_equal 10, @organization.reload.print_job_timeout_minutes
+  end
+
+  test "印刷エージェントのトークンを発行し、次の画面で1回だけ表示する" do
+    post issue_printer_token_organization_path(@organization)
+
+    assert_redirected_to edit_organization_path(@organization)
+    follow_redirect!
+    token = css_select("#printer_token").first["value"]
+    assert_equal @organization, Organization.authenticate_printer_token(token)
+    assert_select "#flash_messages", text: /#{token}/, count: 0
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_select "#printer_token_status", text: "発行済み"
+
+    get edit_organization_path(@organization)
+    assert_select "#printer_token", count: 0
+    assert_not_includes response.headers["Cache-Control"].to_s, "no-store"
+    assert_not_includes response.body, token
+  end
+
+  test "印刷エージェントのトークンを無効化する" do
+    token = @organization.issue_printer_token!
+
+    delete revoke_printer_token_organization_path(@organization)
+
+    assert_redirected_to edit_organization_path(@organization)
+    assert_nil Organization.authenticate_printer_token(token)
+  end
+
+  test "印刷エージェントのトークンはシステム管理者以外は発行・無効化できない" do
+    token = @organization.issue_printer_token!
+    login_as(users(:user_manager))
+
+    post issue_printer_token_organization_path(@organization)
+    delete revoke_printer_token_organization_path(@organization)
+
+    assert_equal @organization, Organization.authenticate_printer_token(token)
+  end
 end

@@ -5,6 +5,9 @@ class PrintJobsController < ApplicationController
   decorates_assigned :print_jobs, with: PrintJobDecorator
 
   def index
+    # 印刷エージェントが止まっていても、タイムアウトした指示を要確認として見えるようにする
+    PrintJob.transaction { PrintJob.expire_timed_out!(current_organization) }
+    @unknown_count = PrintJob.for_organization(current_organization).status_unknown.count
     @print_jobs = PrintJob.for_organization(current_organization)
       .includes(requested_by: :worker).recent.page(params[:page])
     PrintJob.preload_print_templates(@print_jobs.to_a)

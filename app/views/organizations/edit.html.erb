@@ -1,4 +1,9 @@
 <h1 data-controller="page-loader" data-page-loader-modules-value="pages/organizations">管理情報変更</h1>
+<% if @printer_token %>
+  <% content_for :head do %>
+    <meta name="turbo-cache-control" content="no-cache">
+  <% end %>
+<% end %>
 <%= error_print(@organization) %>
 <%= form_with(model: @organization) do |f| %>
   <div class="row">
@@ -149,6 +154,36 @@
       </div>
     <% end %>
   </div>
+  <h2 class="h5 mt-2">印刷エージェント</h2>
+  <div class="row">
+    <div class="field mb-3 col-md-3">
+      <%= f.label :print_job_timeout_minutes, class: "col-form-label-lg form-label" %>
+      <%= f.number_field :print_job_timeout_minutes, {min: 1, max: 60, step: 1, required: true, class: "form-control"} %>
+      <div class="form-text">印刷を始めてからこの時間内に結果の報告がなければ「要確認」にします</div>
+    </div>
+    <div class="field mb-3 col-md-9" id="printer_token_section">
+      <div class="col-form-label-lg">トークン</div>
+      <% if @printer_token %>
+        <div class="alert alert-warning mb-2" role="alert">
+          <div class="mb-1">印刷エージェントに設定してください。この画面を離れると二度と表示できません。</div>
+          <input type="text" id="printer_token" class="form-control font-monospace" value="<%= @printer_token %>" readonly aria-label="発行したトークン">
+        </div>
+      <% end %>
+      <div class="d-flex align-items-center gap-2">
+        <span id="printer_token_status" class="badge <%= @organization.printer_token_issued? ? "bg-success" : "bg-secondary" %>">
+          <%= @organization.printer_token_issued? ? "発行済み" : "未発行" %>
+        </span>
+        <% if @organization.printer_token_issued? %>
+          <button type="submit" form="issue_printer_token_form" class="btn btn-outline-danger btn-sm"
+                  data-turbo-confirm="トークンを再発行すると、今のトークンは使えなくなります。よろしいですか?">再発行</button>
+          <button type="submit" form="revoke_printer_token_form" class="btn btn-outline-secondary btn-sm"
+                  data-turbo-confirm="トークンを無効にすると、印刷エージェントから接続できなくなります。よろしいですか?">無効化</button>
+        <% else %>
+          <button type="submit" form="issue_printer_token_form" class="btn btn-outline-primary btn-sm">発行</button>
+        <% end %>
+      </div>
+    </div>
+  </div>
   <div class="btn-toolbar">
     <div class="btn-group mr-2">
       <%= f.submit '登録', class: "btn btn-danger" %>
@@ -158,3 +193,6 @@
     </div>
   </div>
 <% end %>
+<%# トークンの発行・無効化は管理情報の登録とは別のフォームで送る(フォームは入れ子にできないため) %>
+<%= form_tag issue_printer_token_organization_path(@organization), id: "issue_printer_token_form", class: "d-none" do %><% end %>
+<%= form_tag revoke_printer_token_organization_path(@organization), method: :delete, id: "revoke_printer_token_form", class: "d-none" do %><% end %>
