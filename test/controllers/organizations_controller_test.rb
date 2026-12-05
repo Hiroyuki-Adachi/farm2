@@ -77,4 +77,24 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @organization.line_channel_access_token
     assert_nil @organization.line_channel_secret
   end
+
+  test "管理情報の画面はタブで表示し最初のタブを開く" do
+    get edit_organization_path(@organization)
+
+    assert_select "#organization-basic-tab.active", text: "基本"
+    assert_select "#organization-zengin.tab-pane:not(.active) #organization_account_number"
+    assert_select "#organization-work_defaults.tab-pane:not(.active) #organization_truck_id"
+    assert_select "#organization-links.tab-pane:not(.active) #organization_line_channel_id"
+    assert_select ".nav-tabs .badge", count: 0
+  end
+
+  test "管理情報の入力エラーは項目のタブに印を付けて開く" do
+    patch organization_path(@organization), params: { organization: { account_number: "123" } }
+
+    assert_response :unprocessable_content
+    assert_select "#organization-zengin-tab.active .badge", text: "!"
+    assert_select "#organization-zengin.tab-pane.active"
+    assert_select "#organization-basic-tab:not(.active)"
+    assert_select "#organization-basic-tab .badge", count: 0
+  end
 end

@@ -5,6 +5,7 @@ class OrganizationsController < ApplicationController
   before_action :set_masters, only: [:edit, :update]
   before_action :set_organization
   helper GmapHelper
+  helper FormTabsHelper
 
   def edit; end
 
