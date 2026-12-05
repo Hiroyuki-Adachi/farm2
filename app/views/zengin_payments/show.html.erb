@@ -51,7 +51,7 @@
     </div>
   <% end %>
 
-  <%= form_with url: land_fee_import_fix_zengin_payment_path(@fix), method: :post, html: {multipart: true}, data: {turbo_confirm: "CSVを取り込みます。既存のCSV取込分は削除して入れ直します。よろしいですか？"}, class: "mb-3" do |f| %>
+  <%= form_with url: land_fee_import_fix_zengin_payment_path(@fix), method: :post, html: {multipart: true}, data: {turbo_confirm: "CSVを取り込みます。同じ列名の既存取込分は削除して入れ直します。よろしいですか？"}, class: "mb-3" do |f| %>
     <div class="row g-2 align-items-center">
       <div class="col-auto">
         <%= f.file_field :land_fee_file, accept: ".csv,text/csv", required: true, class: "form-control" %>

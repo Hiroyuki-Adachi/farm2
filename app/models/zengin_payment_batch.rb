@@ -491,12 +491,13 @@ end
   def replace_imported_land_fee_details!(totals_by_finance_order, homes_by_finance_order, item_headers)
     payment_type_value = ZenginPaymentDetail.payment_types.fetch("other")
     payments = zengin_payments.includes(:zengin_payment_details).to_a
+    # 今回のCSVと同じ列名の取込明細のみ置き換え、別の列名の取込明細は残す
     target_payments = payments.select do |payment|
-      payment.zengin_payment_details.any? { |detail| detail.source_kind_imported? }
+      payment.zengin_payment_details.any? { |detail| detail.source_kind_imported? && item_headers.include?(detail.source_label) }
     end
 
     target_payments.each do |payment|
-      payment.zengin_payment_details.where(source_kind: :imported).destroy_all
+      payment.zengin_payment_details.where(source_kind: :imported, source_label: item_headers).destroy_all
     end
 
     totals_by_finance_order.each do |finance_order, totals|

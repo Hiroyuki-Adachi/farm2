@@ -602,6 +602,38 @@ class ZenginPaymentsControllerTest < ActionDispatch::IntegrationTest
     file&.unlink
   end
 
+  test "CSV取込は同じ列名の取込分だけを置き換える" do
+    post fix_zengin_payment_path(@fix)
+    batch = ZenginPaymentBatch.find_by(organization: @fix.organization, term: @fix.term, fixed_at: @fix.fixed_at)
+    home = Home.for_organization(@fix.organization).kept.where(member_flag: true).detect(&:holder)
+    home.update!(finance_order: 999)
+
+    import_csv = lambda do |content|
+      file = Tempfile.new(["land_fee", ".csv"])
+      file.write(content)
+      file.close
+      post land_fee_import_fix_zengin_payment_path(@fix), params: { land_fee_file: Rack::Test::UploadedFile.new(file.path, "text/csv") }
+      assert_redirected_to fix_zengin_payment_path(@fix)
+      assert_nil flash[:alert]
+    ensure
+      file&.unlink
+    end
+
+    import_csv.call("会計ID,農地管理料\n#{home.finance_order},1000\n")
+    import_csv.call("会計ID,小作地管理料\n#{home.finance_order},300\n")
+
+    payment = batch.reload.zengin_payments.find_by(worker: home.holder)
+    imported = payment.zengin_payment_details.where(source_kind: :imported)
+    assert_equal({ "農地管理料" => 1000, "小作地管理料" => 300 }, imported.to_h { |detail| [detail.source_label, detail.amount.to_i] })
+
+    import_csv.call("会計ID,農地管理料\n#{home.finance_order},2000\n")
+
+    payment.reload
+    imported = payment.zengin_payment_details.where(source_kind: :imported)
+    assert_equal({ "農地管理料" => 2000, "小作地管理料" => 300 }, imported.to_h { |detail| [detail.source_label, detail.amount.to_i] })
+    assert_equal payment.zengin_payment_details.sum(:amount).to_i, payment.amount.to_i
+  end
+
   test "CSV取込は重複ヘッダーを許可しない" do
     post fix_zengin_payment_path(@fix)
     home = Home.for_organization(@fix.organization).kept.where(member_flag: true).detect(&:holder)
