@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_22_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgroonga"
@@ -1271,6 +1271,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_090000) do
   create_table "work_kind_types", id: { type: :serial, comment: "作業種別分類対応マスタ" }, comment: "作業種別分類対応マスタ", force: :cascade do |t|
     t.integer "work_kind_id", comment: "作業種別"
     t.bigint "work_category_id", null: false, comment: "作業カテゴリ"
+    t.bigint "organization_id", comment: "組織"
+    t.index ["organization_id"], name: "index_work_kind_types_on_organization_id"
     t.index ["work_category_id"], name: "index_work_kind_types_on_work_category_id"
   end
 
@@ -1286,7 +1288,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_090000) do
     t.string "phonetic", limit: 40, default: "", null: false, comment: "作業種別ふりがな"
     t.integer "cost_type_id", comment: "原価種別"
     t.boolean "aggregation_flag", default: false, null: false, comment: "集計対象フラグ"
+    t.bigint "organization_id", comment: "組織"
     t.index ["deleted_at"], name: "index_work_kinds_on_deleted_at"
+    t.index ["organization_id", "id"], name: "work_kinds_2nd", unique: true
   end
 
   create_table "work_lands", id: { type: :serial, comment: "作業地データ" }, comment: "作業地データ", force: :cascade do |t|
@@ -1524,7 +1528,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_090000) do
   add_foreign_key "work_genres", "organizations"
   add_foreign_key "work_genres", "work_categories"
   add_foreign_key "work_genres", "work_categories", column: ["organization_id", "work_category_id"], primary_key: ["organization_id", "id"], name: "fk_work_genres_organization_category"
+  add_foreign_key "work_kind_types", "organizations"
   add_foreign_key "work_kind_types", "work_categories"
+  add_foreign_key "work_kind_types", "work_categories", column: ["organization_id", "work_category_id"], primary_key: ["organization_id", "id"], name: "fk_work_kind_types_organization_category"
+  add_foreign_key "work_kind_types", "work_kinds", column: ["organization_id", "work_kind_id"], primary_key: ["organization_id", "id"], name: "fk_work_kind_types_organization_kind"
+  add_foreign_key "work_kinds", "organizations"
   add_foreign_key "work_types", "organizations"
   add_foreign_key "work_types", "work_genres"
   add_foreign_key "work_types", "work_genres", column: ["organization_id", "work_genre_id"], primary_key: ["organization_id", "id"], name: "fk_work_types_organization_genre"
