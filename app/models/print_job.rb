@@ -36,6 +36,9 @@ class PrintJob < ApplicationRecord
   COPIES_CHOICES = [1, 5, 10].freeze
   # 未処理(印刷内容が確定していない)状態
   PENDING_STATUSES = %w[waiting claimed].freeze
+  # 印刷エージェントが報告できる結果
+  RESULT_STATUSES = %w[submitted failed].freeze
+  ERROR_MESSAGE_MAX = 1000
 
   belongs_to :organization
   belongs_to :print_template
@@ -66,6 +69,53 @@ class PrintJob < ApplicationRecord
     records
   end
 
+  # 組織の待機中の印刷指示を古い順に1件確保する(印刷エージェント用)。なければ nil。
+  # 確保の前に、タイムアウトした処理中の指示を要確認にする。
+  # 取消(cancel!)や他のエージェントが行をロックしていれば、待たずに次の指示を確保する。
+  def self.claim_next!(organization)
+    transaction do
+      expire_timed_out!(organization)
+      job = for_organization(organization).status_waiting.order(:id).lock("FOR UPDATE SKIP LOCKED").first
+      job&.update!(status: :claimed, claim_token: SecureRandom.hex(32), claimed_at: Time.current)
+      job
+    end
+  end
+
+  # 確保してから組織のタイムアウト(分)が過ぎても結果が来ない指示を要確認(unknown)にする。
+  # 印刷されたか分からないため、自動では再実行しない。結果の報告中(ロック中)の指示は飛ばす。
+  def self.expire_timed_out!(organization)
+    deadline = organization.print_job_timeout_minutes.minutes.ago
+    timed_out = for_organization(organization).status_claimed.where(claimed_at: ...deadline)
+    timed_out.lock("FOR UPDATE SKIP LOCKED").each do |job|
+      job.update!(status: :unknown, finished_at: Time.current,
+                  error_message: "#{organization.print_job_timeout_minutes}分以内に印刷結果の報告がありませんでした")
+    end
+  end
+
+  def claim_token_matches?(token)
+    claim_token.present? && token.present? && ActiveSupport::SecurityUtils.secure_compare(claim_token, token.to_s)
+  end
+
+  # 印刷エージェントからの結果(submitted / failed)を記録する。
+  # 同じ結果の二重報告は記録済みとして成功扱いにし、異なる結果や処理中でない指示は :conflict を返す。
+  # タイムアウトで要確認になった後に届いた結果は、実際の結果として記録する。
+  def report_result!(status:, cups_job_id: nil, error_message: nil)
+    with_lock do
+      next :ok if same_result?(status, cups_job_id)
+      next :conflict unless status_claimed? || status_unknown?
+
+      attributes = { status: status, finished_at: Time.current }
+      if status == "submitted"
+        attributes[:cups_job_id] = cups_job_id
+        attributes[:error_message] = nil
+      else
+        attributes[:error_message] = error_message.to_s.truncate(ERROR_MESSAGE_MAX)
+      end
+      update!(attributes)
+      :ok
+    end
+  end
+
   # 待機中の印刷指示を取り消す。ラズパイが確保(claimed)したあとは取り消せない。
   # 確保(Phase3)と同じ行のロックを取り、状態の確認と更新の間に確保が割り込まないようにする。
   def cancel!
@@ -78,6 +128,12 @@ class PrintJob < ApplicationRecord
   end
 
   private
+
+  def same_result?(status, cups_job_id)
+    return false unless self.status == status
+
+    status != "submitted" || self.cups_job_id == cups_job_id
+  end
 
   # 無効にした用紙では新しい印刷指示を受け付けない
   def active_print_template
