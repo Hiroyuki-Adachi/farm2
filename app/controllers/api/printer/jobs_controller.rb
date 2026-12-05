@@ -48,8 +48,8 @@ class Api::Printer::JobsController < Api::Printer::BaseController
   end
 
   def verify_claim_token
-    claim_token = request.headers["X-Claim-Token"].presence || params[:claim_token]
-    return if @print_job.claim_token_matches?(claim_token)
+    # 識別トークンはヘッダーだけで受け取る(URLに載せるとアクセスログなどに残るため)
+    return if @print_job.claim_token_matches?(request.headers["X-Claim-Token"])
 
     render json: { error: "invalid_claim_token" }, status: :forbidden
   end

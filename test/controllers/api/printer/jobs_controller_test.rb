@@ -105,14 +105,14 @@ class Api::Printer::JobsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 55, @job.reload.cups_job_id
   end
 
-  test "識別トークンはパラメータでも受け付ける" do
+  test "識別トークンはヘッダーだけで受け付け、パラメータでは受け付けない" do
     claim_token = claim
 
+    get pdf_api_printer_job_path(@job, claim_token: claim_token), headers: auth(@token)
+    assert_response :forbidden
     post_result({ status: "failed", error_message: "紙切れ", claim_token: claim_token }, nil)
-
-    assert_response :success
-    assert_predicate @job.reload, :status_failed?
-    assert_equal "紙切れ", @job.error_message
+    assert_response :forbidden
+    assert_predicate @job.reload, :status_claimed?
   end
 
   test "識別トークンが一致しなければ結果を記録しない" do

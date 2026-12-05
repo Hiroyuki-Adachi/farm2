@@ -97,11 +97,12 @@ class PrintJob < ApplicationRecord
   end
 
   # 印刷エージェントからの結果(submitted / failed)を記録する。
-  # 同じ結果の二重報告は記録済みとして成功扱いにし、異なる結果や処理中でない指示は :conflict を返す。
+  # 同じ結果(番号・エラー内容まで同じ)の二重報告は記録済みとして成功扱いにし、
+  # 異なる結果や処理中でない指示は :conflict を返す。
   # タイムアウトで要確認になった後に届いた結果は、実際の結果として記録する。
   def report_result!(status:, cups_job_id: nil, error_message: nil)
     with_lock do
-      next :ok if same_result?(status, cups_job_id)
+      next :ok if same_result?(status, cups_job_id, error_message)
       next :conflict unless status_claimed? || status_unknown?
 
       attributes = { status: status, finished_at: Time.current }
@@ -129,10 +130,15 @@ class PrintJob < ApplicationRecord
 
   private
 
-  def same_result?(status, cups_job_id)
+  # 二重報告の判定。投入済はCUPSのジョブ番号、失敗はエラー内容(記録時と同じく切り詰めて)まで一致すること
+  def same_result?(status, cups_job_id, error_message)
     return false unless self.status == status
 
-    status != "submitted" || self.cups_job_id == cups_job_id
+    if status == "submitted"
+      self.cups_job_id == cups_job_id
+    else
+      self.error_message == error_message.to_s.truncate(ERROR_MESSAGE_MAX)
+    end
   end
 
   # 無効にした用紙では新しい印刷指示を受け付けない

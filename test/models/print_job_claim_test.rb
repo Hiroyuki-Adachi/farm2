@@ -88,6 +88,15 @@ class PrintJobClaimTest < ActiveSupport::TestCase
     assert_equal finished_at, job.reload.finished_at
   end
 
+  test "失敗の二重報告は、エラー内容が同じなら成功し、違えば競合として拒否する" do
+    job = claimed_job
+    job.report_result!(status: "failed", error_message: "あ" * 2000)
+
+    assert_equal :ok, job.report_result!(status: "failed", error_message: "あ" * 2000)
+    assert_equal :conflict, job.report_result!(status: "failed", error_message: "紙詰まり")
+    assert_equal "あ" * (PrintJob::ERROR_MESSAGE_MAX - 3) + "...", job.reload.error_message
+  end
+
   test "記録済みと異なる結果の報告は競合として拒否する" do
     job = claimed_job
     job.report_result!(status: "submitted", cups_job_id: 123)
