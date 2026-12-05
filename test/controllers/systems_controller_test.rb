@@ -36,8 +36,25 @@ class SystemsControllerTest < ActionDispatch::IntegrationTest
 
     patch system_path(system), params: { system: { end_date: "2017-06-30" } }
 
-    assert_response :success
+    assert_response :unprocessable_content
     assert_includes response.body, "期間を変更すると期外になるデータがあります"
     assert_equal Date.new(2017, 12, 31), system.reload.end_date
+  end
+
+  test "年度設定の入力エラーは項目のタブに印を付けて開く" do
+    patch system_path(@system), params: { system: { start_date: "2015-01-02" } }
+
+    assert_response :unprocessable_content
+    assert_select "#system-period-tab.active .badge", text: "!"
+    assert_select "#system-period.tab-pane.active"
+    assert_select "#system-price-tab .badge", count: 0
+  end
+
+  test "年度設定の画面はタブで表示し最初のタブを開く" do
+    get edit_system_path(@system)
+
+    assert_select "#system-period-tab.active"
+    assert_select "#system-price-tab:not(.active)"
+    assert_select "#system-waste.tab-pane:not(.active) #system_roll_price"
   end
 end

@@ -1,6 +1,7 @@
 class SystemsController < ApplicationController
   before_action :authorize_admin!, only: [:edit, :update]
   before_action :set_system
+  helper FormTabsHelper
 
   def edit; end
 
@@ -11,7 +12,7 @@ class SystemsController < ApplicationController
     if saved
       redirect_to(menu_index_path)
     else
-      render action: :edit
+      render action: :edit, status: :unprocessable_content
     end
   end
 
