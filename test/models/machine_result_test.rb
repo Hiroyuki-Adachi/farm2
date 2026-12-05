@@ -239,4 +239,15 @@ class MachineResultTest < ActiveSupport::TestCase
     assert_not result.work.machine_results.loaded?
   end
 
+
+  test "世帯別の機械利用料は所有世帯の代表者を先読みする" do
+    organization = organizations(:org)
+    [
+      MachineResult.by_home(2015, organization).to_a,
+      MachineResult.by_home_for_fix(2015, Date.new(2015, 2, 28), organization).to_a
+    ].each do |results|
+      assert_not_empty results
+      assert(results.all? { |result| result.owner.association(:holder).loaded? })
+    end
+  end
 end
