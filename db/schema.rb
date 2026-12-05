@@ -1271,7 +1271,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
   create_table "work_kind_types", id: { type: :serial, comment: "作業種別分類対応マスタ" }, comment: "作業種別分類対応マスタ", force: :cascade do |t|
     t.integer "work_kind_id", comment: "作業種別"
     t.bigint "work_category_id", null: false, comment: "作業カテゴリ"
-    t.bigint "organization_id", comment: "組織"
+    t.bigint "organization_id", null: false, comment: "組織"
     t.index ["organization_id"], name: "index_work_kind_types_on_organization_id"
     t.index ["work_category_id"], name: "index_work_kind_types_on_work_category_id"
   end

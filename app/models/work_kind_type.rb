@@ -3,7 +3,7 @@
 # Table name: work_kind_types(作業種別分類対応マスタ)
 #
 #  id(作業種別分類対応マスタ)     :integer          not null, primary key
-#  organization_id(組織)          :bigint
+#  organization_id(組織)          :bigint           not null
 #  work_category_id(作業カテゴリ) :bigint           not null
 #  work_kind_id(作業種別)         :integer
 #
@@ -21,7 +21,7 @@
 #
 
 class WorkKindType < ApplicationRecord
-  belongs_to :organization, optional: true
+  belongs_to :organization
   belongs_to :work_kind
   belongs_to :category, class_name: "WorkCategory", foreign_key: "work_category_id"
 

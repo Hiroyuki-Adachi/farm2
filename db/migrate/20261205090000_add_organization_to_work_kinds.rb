@@ -14,6 +14,8 @@ class AddOrganizationToWorkKinds < ActiveRecord::Migration[8.1]
       UPDATE work_kind_types SET organization_id = work_categories.organization_id
         FROM work_categories WHERE work_categories.id = work_kind_types.work_category_id
     SQL
+    # NULL の行には複合外部キーが効かないため、NOT NULL にする(作業カテゴリの組織は NOT NULL)
+    change_column_null :work_kind_types, :organization_id, false
 
     mismatched = select_value(<<~SQL.squish).to_i
       SELECT COUNT(*) FROM work_kind_types

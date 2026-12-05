@@ -56,6 +56,7 @@ class WorkKindOrganizationTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::InvalidForeignKey) { update_skipping_validation(work_kind_type, work_category_id: @other_category.id) }
     assert_raises(ActiveRecord::InvalidForeignKey) { update_skipping_validation(work_kind_type, work_kind_id: other_work_kind.id) }
     assert_raises(ActiveRecord::InvalidForeignKey) { update_skipping_validation(work_kind_type, organization_id: @other_organization.id) }
+    assert_raises(ActiveRecord::NotNullViolation) { update_skipping_validation(work_kind_type, organization_id: nil) }
   end
 
   private

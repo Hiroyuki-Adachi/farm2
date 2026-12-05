@@ -34,6 +34,16 @@ class WorkKindsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "作業種別マスタ新規作成はログイン組織の既定単価を表示する" do
+    systems(:s2015_org2).update!(default_price: 2300)
+    @user.update!(organization: organizations(:org2))
+
+    get new_work_kind_path
+
+    assert_response :success
+    assert_select "input[name='work_kind[price]'][value='2300']"
+  end
+
   test "作業種別マスタ新規作成(実行)" do
     assert_difference('WorkKind.kept.count') do
       assert_difference('WorkKindPrice.count') do

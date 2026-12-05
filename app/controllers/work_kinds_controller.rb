@@ -12,7 +12,10 @@ class WorkKindsController < ApplicationController
   end
 
   def new
-    @work_kind = WorkKind.for_organization(current_organization).new(price: current_system.default_price)
+    # 単価は年度と組織から求める(未登録なら組織の年度の既定単価)
+    @work_kind = WorkKind.for_organization(current_organization).new(
+      term: current_term, price_organization_id: current_organization.id
+    )
   end
 
   def edit; end
