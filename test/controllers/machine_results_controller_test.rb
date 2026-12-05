@@ -53,6 +53,7 @@ class MachineResultsControllerTest < ActionDispatch::IntegrationTest
     MachineResult.stubs(:by_home).returns([result])
 
     get machine_results_path(format: :csv)
+    assert_response :success
     rows = CSV.parse(NKF.nkf('-w', response.body))
     assert_equal owner.name, rows.last[1]
   end
