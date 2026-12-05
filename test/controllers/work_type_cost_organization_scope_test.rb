@@ -83,14 +83,20 @@ class WorkTypeCostOrganizationScopeControllerTest < ActionDispatch::IntegrationT
     assert_response :not_found
   end
 
-  test "作業種別の作業カテゴリを更新しても他組織のカテゴリとの対応は残す" do
+  test "他組織の利用者が作業種別を更新しても作業種別の組織のカテゴリとの対応は残す" do
     work_kind = work_kinds(:work_kind_taue)
-    WorkKindType.create!(work_kind: work_kind, category: @other_category)
     category = work_categories(:category_rice)
+    WorkKindType.create!(work_kind: work_kind, category: category)
+    @user.update!(organization: organizations(:org2))
 
-    patch work_kind_path(work_kind), params: { work_kind: { name: work_kind.name }, work_categories: [category.id] }
+    patch work_kind_path(work_kind), params: { work_kind: { name: work_kind.name } }
 
-    assert_includes work_kind.reload.categories, @other_category
-    assert_includes work_kind.categories, category
+    assert_includes work_kind.reload.categories, category
+  end
+
+  test "作業種別と組織が異なるカテゴリとは対応できない" do
+    assert_raises(ActiveRecord::RecordInvalid) do
+      WorkKindType.create!(work_kind: work_kinds(:work_kind_taue), category: @other_category)
+    end
   end
 end
