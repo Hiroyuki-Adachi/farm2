@@ -3,6 +3,7 @@ require "application_system_test_case"
 # 管理情報の連携タブで、印刷エージェントのトークンを発行・再発行・無効化する(#1364)
 class PrinterTokensTest < ApplicationSystemTestCase
   setup do
+    block_google_maps
     @user = users(:users1)
     @organization = organizations(:org)
     login
