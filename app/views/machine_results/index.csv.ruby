@@ -3,7 +3,9 @@ require 'nkf'
 
 csv_str = CSV.generate do |csv|
   cols = {
-    MachineResult.human_attribute_name(:owner_name) => ->(m) { m.owner.name },
+    "コード" => ->(m) { m.owner.finance_code },
+    # 列名は所有世帯のまま、代表者名を出す(代表者が未設定なら世帯名)
+    MachineResult.human_attribute_name(:owner_name) => ->(m) { m.owner.holder_name.presence || m.owner.name },
     MachineResult.human_attribute_name(:machine_type_name) => ->(m) { m.machine.machine_type.name },
     MachineResult.human_attribute_name(:worked_at) => ->(m) { m.work.worked_at },
     MachineResult.human_attribute_name(:work_type_name) => ->(m) { m.work.work_type&.name },

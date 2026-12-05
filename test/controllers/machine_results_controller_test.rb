@@ -29,8 +29,31 @@ class MachineResultsControllerTest < ActionDispatch::IntegrationTest
     get machine_results_path(format: :csv)
     assert_response :success
     rows = CSV.parse(NKF.nkf('-w', response.body))
-    assert_equal [nil, nil, nil], rows.last[5, 3]
-    assert_equal BigDecimal("9999999"), BigDecimal(rows.last[8])
+    assert_equal [nil, nil, nil], rows.last[6, 3]
+    assert_equal BigDecimal("9999999"), BigDecimal(rows.last[9])
   end
 
+  test "CSVの左端に世帯コードを出し、所有世帯には代表者名を出す" do
+    result = machine_results(:machine_results0)
+    owner = result.owner
+    owner.update!(finance_order: 12)
+    MachineResult.stubs(:by_home).returns([result])
+
+    get machine_results_path(format: :csv)
+    assert_response :success
+    rows = CSV.parse(NKF.nkf('-w', response.body))
+    assert_equal ["コード", MachineResult.human_attribute_name(:owner_name)], rows.first[0, 2]
+    assert_equal ["1-2", owner.holder.name], rows.last[0, 2]
+  end
+
+  test "CSVの所有世帯は代表者が未設定なら世帯名を出す" do
+    result = machine_results(:machine_results0)
+    owner = result.owner
+    owner.update_columns(worker_id: nil) # rubocop:disable Rails/SkipsModelValidations
+    MachineResult.stubs(:by_home).returns([result])
+
+    get machine_results_path(format: :csv)
+    rows = CSV.parse(NKF.nkf('-w', response.body))
+    assert_equal owner.name, rows.last[1]
+  end
 end
