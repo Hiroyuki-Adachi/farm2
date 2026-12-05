@@ -120,11 +120,13 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
     token = css_select("#printer_token").first["value"]
     assert_equal @organization, Organization.authenticate_printer_token(token)
     assert_select "#flash_messages", text: /#{token}/, count: 0
+    assert_includes response.headers["Cache-Control"], "no-store"
     assert_select "#organization-links-tab.active"
     assert_select "#printer_token_status", text: "発行済み"
 
     get edit_organization_path(@organization)
     assert_select "#printer_token", count: 0
+    assert_not_includes response.headers["Cache-Control"].to_s, "no-store"
     assert_not_includes response.body, token
   end
 

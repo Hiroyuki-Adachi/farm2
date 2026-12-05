@@ -11,6 +11,8 @@ class OrganizationsController < ApplicationController
     # 共通の flash 表示に出さないよう、取り出して消す
     @printer_token = flash[:printer_token]
     flash.delete(:printer_token)
+    # トークンを表示する画面は、ブラウザ(戻る/進む)やプロキシにキャッシュさせない
+    no_store if @printer_token
   end
 
   def update
