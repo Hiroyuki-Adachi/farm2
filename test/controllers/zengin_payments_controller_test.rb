@@ -447,6 +447,20 @@ class ZenginPaymentsControllerTest < ActionDispatch::IntegrationTest
       original_amount: 100,
       source_label: "農地管理料"
     )
+    payment.zengin_payment_details.create!(
+      payment_type: :drying_adjustment_fee,
+      source_kind: :generated,
+      amount: 300,
+      original_amount: 300,
+      source_label: "乾燥調整費"
+    )
+    payment.zengin_payment_details.create!(
+      payment_type: :other,
+      source_kind: :manual,
+      amount: 50,
+      original_amount: 50,
+      source_label: "その他"
+    )
     payment.recalculate_amount!
 
     get fix_zengin_payment_path(@fix)
@@ -456,6 +470,35 @@ class ZenginPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_operator labels.index("乾燥調整費"), :<, labels.index("農地管理料")
     assert_operator labels.index("農地管理料"), :<, labels.index("その他")
     assert_operator labels.index("その他"), :<, labels.index("合計")
+  end
+
+  test "全銀データ画面は全行0円の列を表示しない" do
+    post fix_zengin_payment_path(@fix)
+    batch = ZenginPaymentBatch.find_by(organization: @fix.organization, term: @fix.term, fixed_at: @fix.fixed_at)
+    payment = batch.zengin_payments.first
+    detail = payment.zengin_payment_details.create!(
+      payment_type: :other,
+      source_kind: :imported,
+      amount: 100,
+      original_amount: 100,
+      source_label: "農地管理料"
+    )
+    detail.update!(amount: 0)
+    payment.recalculate_amount!
+
+    get fix_zengin_payment_path(@fix)
+
+    assert_response :success
+    labels = css_select("table thead th").map { |node| node.text.strip }
+    assert_includes labels, "日当"
+    assert_not_includes labels, "育苗費"
+    assert_not_includes labels, "乾燥調整費"
+    assert_not_includes labels, "農地管理料"
+    assert_not_includes labels, "その他"
+    assert_includes labels, "合計"
+    header_count = css_select("table thead th").size
+    assert css_select("table tbody tr").all? { |tr| tr.css("td").size == header_count }
+    assert_equal header_count - 2, css_select("table tfoot th").size
   end
 
   test "農地管理料CSVひな形ダウンロード" do
@@ -492,6 +535,69 @@ class ZenginPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_not land_fee_detail.amount_modified?
     assert_equal(-200, adjustment_detail.amount.to_i)
     assert_equal(-200, adjustment_detail.original_amount.to_i)
+  ensure
+    file&.unlink
+  end
+
+  test "CSV取込は世帯名列がなくても会計IDで取り込める" do
+    post fix_zengin_payment_path(@fix)
+    batch = ZenginPaymentBatch.find_by(organization: @fix.organization, term: @fix.term, fixed_at: @fix.fixed_at)
+    home = Home.for_organization(@fix.organization).kept.where(member_flag: true).detect(&:holder)
+    home.update!(finance_order: 999)
+
+    file = Tempfile.new(["land_fee", ".csv"])
+    file.write("会計ID,農地管理料\n")
+    file.write("#{home.finance_order},1000\n")
+    file.close
+
+    assert_difference -> { ZenginPaymentDetail.where(source_kind: :imported).count }, 1 do
+      post land_fee_import_fix_zengin_payment_path(@fix), params: { land_fee_file: Rack::Test::UploadedFile.new(file.path, "text/csv") }
+    end
+
+    assert_redirected_to fix_zengin_payment_path(@fix)
+    assert_nil flash[:alert]
+    payment = batch.reload.zengin_payments.find_by(worker: home.holder)
+    assert_equal 1000, payment.zengin_payment_details.find_by!(source_kind: :imported, source_label: "農地管理料").amount.to_i
+    assert_not payment.zengin_payment_details.exists?(source_kind: :imported, source_label: "世帯名")
+  ensure
+    file&.unlink
+  end
+
+  test "CSV取込は世帯名列を取込項目として扱わない" do
+    post fix_zengin_payment_path(@fix)
+    batch = ZenginPaymentBatch.find_by(organization: @fix.organization, term: @fix.term, fixed_at: @fix.fixed_at)
+    home = Home.for_organization(@fix.organization).kept.where(member_flag: true).detect(&:holder)
+    home.update!(finance_order: 999)
+
+    file = Tempfile.new(["land_fee", ".csv"])
+    file.write("会計ID,世帯名,農地管理料\n")
+    file.write("#{home.finance_order},別の名前,1000\n")
+    file.close
+
+    post land_fee_import_fix_zengin_payment_path(@fix), params: { land_fee_file: Rack::Test::UploadedFile.new(file.path, "text/csv") }
+
+    assert_redirected_to fix_zengin_payment_path(@fix)
+    assert_nil flash[:alert]
+    labels = batch.reload.zengin_payment_details.where(source_kind: :imported).pluck(:source_label)
+    assert_equal ["農地管理料"], labels
+  ensure
+    file&.unlink
+  end
+
+  test "CSV取込は会計ID列がなければ取り込まない" do
+    post fix_zengin_payment_path(@fix)
+
+    file = Tempfile.new(["land_fee", ".csv"])
+    file.write("世帯名,農地管理料\n")
+    file.write("テスト,1000\n")
+    file.close
+
+    assert_no_difference -> { ZenginPaymentDetail.where(source_kind: :imported).count } do
+      post land_fee_import_fix_zengin_payment_path(@fix), params: { land_fee_file: Rack::Test::UploadedFile.new(file.path, "text/csv") }
+    end
+
+    assert_redirected_to fix_zengin_payment_path(@fix)
+    assert_match(/会計ID/, flash[:alert])
   ensure
     file&.unlink
   end

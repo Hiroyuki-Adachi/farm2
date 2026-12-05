@@ -51,10 +51,10 @@ class ZenginPaymentBatch < ApplicationRecord
   validates :consignor_name, length: { maximum: 40 }
   validates :bank_code, length: { maximum: 4 }
   validates :branch_code, length: { maximum: 3 }
-  IMPORTED_PAYMENT_CSV_BASE_HEADERS = ["会計ID", "世帯名"].freeze
-  IMPORTED_PAYMENT_CSV_OPTIONAL_HEADERS = ["備考"].freeze
+  IMPORTED_PAYMENT_CSV_BASE_HEADERS = ["会計ID"].freeze
+  IMPORTED_PAYMENT_CSV_OPTIONAL_HEADERS = ["世帯名", "備考"].freeze
   IMPORTED_PAYMENT_CSV_SAMPLE_HEADERS = ["農地管理料", "小作地管理料"].freeze
-  IMPORTED_PAYMENT_CSV_HEADERS = [*IMPORTED_PAYMENT_CSV_BASE_HEADERS, *IMPORTED_PAYMENT_CSV_SAMPLE_HEADERS, *IMPORTED_PAYMENT_CSV_OPTIONAL_HEADERS].freeze
+  IMPORTED_PAYMENT_CSV_HEADERS = ["会計ID", "世帯名", *IMPORTED_PAYMENT_CSV_SAMPLE_HEADERS, "備考"].freeze
   ZENGIN_RECORD_BYTES = 120
   ZENGIN_ROW_SEPARATOR = "\r\n".encode("Windows-31J").freeze
 
