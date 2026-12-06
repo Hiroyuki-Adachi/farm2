@@ -28,6 +28,7 @@
 - Ruby 4.0 系
   - importmap / Hotwire
 - Rails 8.1 系
+- Python 3.13（Raspberry Pi用印刷エージェント）
 - Boostrap 5系
 - PostgreSQL
 
@@ -35,7 +36,27 @@
 - Docker Compose による開発環境
 - バックグラウンドジョブ: delayed_job_active_record
 - テスト: Minitest / Capybara / Cuprite
+- 印刷エージェントのテスト: pytest / responses（Python専用コンテナ）
 - 品質チェック: RuboCop / importmap audit
 
 主な起動コマンド:
 - docker compose up
+
+=== 印刷エージェント（Phase4・テストモード）
+
+スマートフォンで登録した定型用紙の印刷指示を、Raspberry Pi側から取得する
+Pythonエージェントを printer_agent/ に配置しています。
+Railsとは独立して動き、既定では実際に印刷しないテストモード（TEST_MODE=1）です。
+結果報告に失敗した場合は報告だけを再送し、投入成否が不明なジョブを自動再印刷しません。
+
+開発環境でPythonのテストを実行するには、リポジトリ直下で次を実行します。
+
+  docker compose --profile printer-agent run --rm --no-deps printer-agent-test
+
+Python 3.13のテスト専用サービスを使用します。初回はイメージと依存パッケージを取得します。
+通常の docker compose up では起動せず、既存Railsコンテナの再起動・再ビルドや、
+ホストへのPython導入は不要です。
+
+Raspberry Piへの配置、環境ファイルの設定、手動実行、検証結果については
+{印刷エージェントのREADME}[printer_agent/README.md] を参照してください。
+systemdによる定期実行と実機印刷試験はPhase5で対応します。
