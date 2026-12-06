@@ -10,6 +10,19 @@ x-ssh-agent-volume: &ssh_agent_volume
   read_only: true
 
 services:
+  printer-agent-test:
+    image: python:3.13-slim
+    profiles: ["printer-agent"]
+    working_dir: /printer_agent
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    volumes:
+      - ./printer_agent:/printer_agent:ro
+    command: >-
+      sh -c "pip install --no-cache-dir -r requirements-dev.txt &&
+      python -m pytest -p no:cacheprovider"
+
   db:
     image: groonga/pgroonga:latest-debian-16
     volumes:
