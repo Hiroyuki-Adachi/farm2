@@ -18,6 +18,8 @@ Railsのファイルを参照せず、このディレクトリだけで動きま
 `TEST_MODE=0` の実行経路も用意しています。`lp` へ部数・media・sidesを渡し、
 成功時はCUPSジョブ番号を `submitted` として報告します。**CUPSへの投入成功は、物理的な印刷完了を意味しません。**
 コマンドは引数リストで実行し、シェルを使いません。出力解析のため `LC_ALL=C` を設定します。
+`lp` に渡す環境変数は `PATH` と `LC_ALL` のみで、APIトークンなどは継承しません。
+親プロセスに `PATH` が未設定の場合は、OSの標準検索パスを使います。
 `lp` の実行上限は60秒です。
 
 結果は、初回の報告前に `result-<id>.json` へ原子的に保存し、ファイルとディレクトリをfsyncします。
@@ -107,7 +109,7 @@ MAX_JOBS_PER_RUN=5
 
 | 変数 | 必須 | 既定値 / 意味 |
 | --- | --- | --- |
-| `FARM2_API_BASE_URL` | 必須 | farm2のURL。末尾の `/` は任意。実環境はHTTPSを使用 |
+| `FARM2_API_BASE_URL` | 必須 | HTTPSのfarm2 URLのみ許可。末尾の `/` は任意。HTTPはローカル接続でも拒否 |
 | `FARM2_PRINTER_TOKEN` | 必須 | 組織のBearerトークン |
 | `CUPS_QUEUE` | | `Canon_LBP244_Direct` |
 | `TEST_MODE` | | `1`。`0` のみ実行モード。その他の値は設定エラー |
@@ -157,10 +159,11 @@ Phase4ではsystemd service/timerの配置と実機印刷試験は行いませ�
 
 2026-12-06、Linux / Python 3.13.5で検証しました。
 
-- `python -m pytest printer_agent/tests -q`: **76 passed**。
-- `printer_agent/` のみを別ディレクトリにコピーし、`python -m pytest -q -p no:cacheprovider`: **76 passed**。
+- `python -m pytest printer_agent/tests -q`: **80 passed**。
+- `printer_agent/` のみを別ディレクトリにコピーし、`python -m pytest -q -p no:cacheprovider`: **80 passed**。
 - テスト対象: 設定、認証、ジョブなし、テストモード、A4/A5と各印刷面のコマンド、PDF異常、
-  投入失敗・成否不明、報告の保存・再送、終端HTTP応答、件数上限、排他ロック、秘密情報のマスクなど。
+  投入失敗・成否不明、報告の保存・再送、終端HTTP応答、件数上限、排他ロック、秘密情報のマスク、
+  HTTP URLの拒否、lp子プロセスへの秘密環境変数の継承防止など。
 - Compose YAMLを解析し、既存サービス・ボリュームの設定が変更前と同一であること、
   追加サービスがPython 3.13・profile指定・既存サービスへの依存なしであることを確認。
 - `.dockerignore` の `printer_agent/` 除外と、`git diff --check` を確認。

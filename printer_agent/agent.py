@@ -45,9 +45,9 @@ class Config:
         base_url = os.environ.get("FARM2_API_BASE_URL", "").rstrip("/")
         token = os.environ.get("FARM2_PRINTER_TOKEN", "")
         url = urlsplit(base_url)
-        if (url.scheme not in {"http", "https"} or not url.netloc
+        if (url.scheme != "https" or not url.netloc
                 or url.username or url.password or url.query or url.fragment):
-            raise AgentError("FARM2_API_BASE_URL に有効なAPIのURLを設定してください")
+            raise AgentError("FARM2_API_BASE_URL に有効なHTTPSのAPI URLを設定してください")
         if not token.strip() or any(c.isspace() for c in token):
             raise AgentError("FARM2_PRINTER_TOKEN を設定してください（空白は使用できません）")
         mode = os.environ.get("TEST_MODE", "1")
@@ -162,7 +162,8 @@ class Agent:
         try:
             completed = subprocess.run(command, capture_output=True, text=True,
                                        encoding="utf-8", errors="replace",
-                                       timeout=LP_TIMEOUT, env={**os.environ, "LC_ALL": "C"})
+                                       timeout=LP_TIMEOUT,
+                                       env={"PATH": os.environ.get("PATH", os.defpath), "LC_ALL": "C"})
         except FileNotFoundError:
             return self.failure("lp コマンドが見つかりません")
         except PermissionError:

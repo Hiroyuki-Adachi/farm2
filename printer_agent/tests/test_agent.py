@@ -1,5 +1,6 @@
 import fcntl
 import json
+import os
 from dataclasses import replace
 from pathlib import Path
 import stat
@@ -84,6 +85,8 @@ def test_default_config(monkeypatch):
     ("MAX_JOBS_PER_RUN", "1.5"), ("FARM2_PRINTER_TOKEN", ""),
     ("FARM2_PRINTER_TOKEN", "bad\nsecret"), ("CUPS_QUEUE", "-bad"),
     ("STATE_DIR", "relative"), ("FARM2_API_BASE_URL", "ftp://example.com"),
+    ("FARM2_API_BASE_URL", "http://farm.example/farm2"),
+    ("FARM2_API_BASE_URL", "http://localhost:3000"),
     ("FARM2_API_BASE_URL", "https://example.com?token=secret"),
     ("FARM2_API_BASE_URL", "https://user:secret@example.com"),
 ])
@@ -165,6 +168,26 @@ def test_real_mode_command(config, http, lp, media, sides):
     assert kwargs["timeout"] == LP_TIMEOUT
     assert kwargs["env"]["LC_ALL"] == "C"
     assert posted_results(http) == [{"status": "submitted", "cups_job_id": 456}]
+
+
+@pytest.mark.parametrize("path", ["/usr/local/bin:/usr/bin:/bin", None])
+def test_lp_environment_excludes_secrets(config, lp, monkeypatch, path):
+    monkeypatch.setenv("FARM2_PRINTER_TOKEN", TOKEN)
+    monkeypatch.setenv("OTHER_SECRET", "unrelated-secret")
+    monkeypatch.setenv("CUPS_SERVER", "unintended.example")
+    monkeypatch.setenv("LC_ALL", "ja_JP.UTF-8")
+    if path is None:
+        monkeypatch.delenv("PATH", raising=False)
+    else:
+        monkeypatch.setenv("PATH", path)
+
+    result = Agent(replace(config, test_mode=False)).print_pdf(JOB, config.state_dir / "job.pdf")
+
+    assert result == {"status": "submitted", "cups_job_id": 456}
+    env = lp.call_args.kwargs["env"]
+    assert set(env) == {"PATH", "LC_ALL"}
+    assert env["PATH"] == (path if path is not None else os.defpath)
+    assert env["LC_ALL"] == "C"
 
 
 @pytest.mark.parametrize("status", [403, 404, 409])
