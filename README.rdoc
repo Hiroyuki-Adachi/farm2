@@ -37,6 +37,7 @@
 - バックグラウンドジョブ: delayed_job_active_record
 - テスト: Minitest / Capybara / Cuprite
 - 印刷エージェントのテスト: pytest / responses（Python専用コンテナ）
+- GitHub Actions: Railsテストと独立したPython 3.13のpytestジョブを実行
 - 品質チェック: RuboCop / importmap audit
 
 主な起動コマンド:

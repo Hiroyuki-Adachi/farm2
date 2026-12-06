@@ -49,7 +49,7 @@ Python 3.13の公式イメージで依存をインストールしてpytestを実
 初回はイメージ・パッケージの取得にネットワークが必要です。
 このサービスは `profiles: ["printer-agent"]` があり、通常の `docker compose up` では起動しません。
 DB・Rails・CUPS・APIトークンはテストに不要です。HTTPと `subprocess.run` はモックします。
-Rails用Dockerfile・Rails側API・既存CIは変更していません。
+Rails用Dockerfile・Rails側APIは変更していません。
 `.dockerignore` で `printer_agent/` を除外し、Railsイメージにコピーしないようにしています。
 
 Python 3.13がある環境では、このディレクトリだけでテストできます。
@@ -62,8 +62,11 @@ python3.13 -m venv .venv
 ```
 
 実行結果と検証範囲は下記「検証結果」に記載します。
-CIへのpytest追加は、既存のRailsジョブと別のPython 3.13ジョブにすることを提案します。
-Issueの指示に従い、このPhase4では提案までとしています。
+GitHub Actionsの `.github/workflows/ci.yml` でも、pushとpull request時に
+独立した `Python printer agent` ジョブでPython 3.13のpytestを実行します。
+CIではDockerを使わず、`requirements-dev.txt` の依存をインストールします。
+pipのキャッシュは実行用・テスト用の両requirementsファイルをキーにします。
+既存のRailsテストジョブは変更していません。DB・プリンター・認証トークンも不要です。
 
 ## Raspberry Piへの配置
 
