@@ -54,4 +54,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   setup do
     WebMock.allow_net_connect!
   end
+
+  private
+
+  # 地図を確認しないテストで Google Maps を読み込まない。
+  # 管理情報の変更画面などで、読み込み中の Google Maps が内部でJSエラーを出し、
+  # js_errors: true のテストがときどき失敗するため(#1364)
+  def block_google_maps
+    page.driver.browser.url_blacklist = [%r{maps\.googleapis\.com}]
+  end
 end

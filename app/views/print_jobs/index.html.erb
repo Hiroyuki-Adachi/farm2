@@ -1,4 +1,9 @@
 <h1>印刷指示一覧</h1>
+<% if @unknown_count.positive? %>
+  <div class="alert alert-warning" role="alert" id="unknown_print_jobs">
+    「要確認」の印刷指示が<%= @unknown_count %>件あります。印刷の結果が分からないため、プリンターで印刷されたかを確認してください(自動では印刷し直しません)。
+  </div>
+<% end %>
 <table class="table table-sm">
   <thead>
     <tr>
@@ -13,7 +18,7 @@
   </thead>
   <tbody>
     <% print_jobs.each do |print_job| %>
-      <tr id="print_job_<%= print_job.id %>">
+      <tr id="print_job_<%= print_job.id %>" class="<%= "table-warning" if print_job.status_unknown? %>">
         <td><%= print_job.requested_at %></td>
         <td><%= print_job.status_badge %></td>
         <td><%= print_job.requested_by_name %></td>

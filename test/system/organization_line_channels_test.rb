@@ -2,6 +2,7 @@ require "application_system_test_case"
 
 class OrganizationLineChannelsTest < ApplicationSystemTestCase
   setup do
+    block_google_maps
     @user = users(:users1)
     @organization = organizations(:org)
   end

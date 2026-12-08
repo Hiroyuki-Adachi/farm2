@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_22_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgroonga"
@@ -654,6 +654,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_090000) do
     t.string "line_channel_id", limit: 20, comment: "LINEチャネルID"
     t.text "line_channel_access_token", comment: "LINEアクセストークン"
     t.text "line_channel_secret", comment: "LINEチャネルシークレット"
+    t.integer "print_job_timeout_minutes", default: 10, null: false, comment: "印刷指示のタイムアウト(分)"
+    t.string "printer_token_digest", limit: 64, comment: "印刷エージェントのトークン(SHA-256)"
+    t.index ["printer_token_digest"], name: "index_organizations_on_printer_token_digest", unique: true
   end
 
   create_table "owned_rice_prices", comment: "保有米単価", force: :cascade do |t|
