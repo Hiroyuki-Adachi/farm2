@@ -1,6 +1,6 @@
 [Unit]
 Description=farm2 printer agent (one shot)
-Wants=network-online.target
+Wants=network-online.target cups.service
 After=network-online.target cups.service
 
 [Service]

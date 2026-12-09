@@ -166,6 +166,9 @@ serviceは `Type=oneshot`、timerは起動後30秒と**前回終了から約30�
 実行時間が長ければ、その分だけ次の開始も遅くなります。
 同じserviceが実行中ならsystemdは重ねて起動しません。
 手動実行との排他には既存の `STATE_DIR/agent.lock` も使います。
+`Wants=cups.service` と `After=cups.service` でCUPSの起動を要求し、その起動処理を待ちます。
+CUPSの起動に失敗しても、保存済み結果のAPIへの再送を妨げないよう `Requires=` にはしていません。
+その場合の印刷投入失敗は既存のエージェントの処理に従って報告します。
 起動時のネットワーク待機を設定していますが、APIが利用できない場合は失敗を記録し、
 次回のtimerで再試行します。`Restart=no` で即時再起動はしません。
 複数件の処理を途中で切らないよう `TimeoutStartSec=infinity` としています。

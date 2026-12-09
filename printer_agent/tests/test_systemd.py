@@ -39,6 +39,15 @@ def test_installation_forces_test_mode_even_with_existing_real_mode():
     assert result.stdout.strip() == "1"
 
 
+def test_cups_is_started_and_ordered_before_agent():
+    dependencies = unit("service")["Unit"]
+    # Ordering alone must not silently replace the dependency that starts CUPS.
+    assert "cups.service" in dependencies["Wants"].split()
+    assert "cups.service" in dependencies["After"].split()
+    # Result reporting must remain available even if CUPS cannot start.
+    assert "cups.service" not in dependencies.get("Requires", "").split()
+
+
 def test_timer_waits_for_completion_and_targets_single_oneshot():
     service = unit("service")["Service"]
     timer = unit("timer")
