@@ -1,4 +1,4 @@
-# farm2 印刷エージェント（Phase4）
+# farm2 印刷エージェント（Phase4・Phase5）
 
 Raspberry Pi が farm2 の印刷APIからジョブを取得する、Python 3.13用のワンショットコマンドです。
 Railsのファイルを参照せず、このディレクトリだけで動きます。
@@ -73,14 +73,14 @@ pipのキャッシュは実行用・テスト用の両requirementsファイル�
 ## Raspberry Piへの配置
 
 対象環境: Raspberry Pi 5 / Debian 13（Trixie）/ Python 3.13.5。
-以下は実装が `master` にマージされた後の例です。別ブランチで検証する場合は、
-そのブランチをリモートへpushした後、最後の `master` を対象ブランチ名に置き換えてください。
+以下は実機で使用中の `develop` へマージされた後の例です。別ブランチで検証する場合は、
+そのブランチをリモートへpushした後、最後の `develop` を対象ブランチ名に置き換えてください。
 
 ```sh
 git clone --filter=blob:none --no-checkout https://github.com/Hiroyuki-Adachi/farm2.git
 cd farm2
 git sparse-checkout set --cone printer_agent
-git checkout master
+git checkout develop
 cd printer_agent
 python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
@@ -152,10 +152,182 @@ Bearerトークンとclaim_tokenは出力しません。HTTPリダイレクト�
 終了コードは、処理完了・ジョブなし・多重起動時は0、設定不正・認証失敗・通信失敗・状態保存失敗などは1です。
 個別ジョブの失敗・要確認はログとRails画面で確認してください。
 
-Phase4ではsystemd service/timerの配置と実機印刷試験は行いません。
 印刷完了の推定に `job-media-sheets-completed` は使用しません。
 
-## 検証結果
+## systemdでの定期実行（Phase5）
+
+実機への適用は手動です。マージやファイルのコピーでは起動しません。
+既存の配置先・`.venv`・実行ユーザー・`/etc/farm2-printer-agent.env`・
+`/var/lib/farm2-printer-agent` をそのまま使います。別の状態ディレクトリを作ったり、
+保存済みの結果・ロックファイルを削除したりしないでください。
+既存のcronや別timerによる定期実行がある場合は、先に停止してください。
+
+serviceは `Type=oneshot`、timerは起動後30秒と**前回終了から約30秒後**に実行します。
+実行時間が長ければ、その分だけ次の開始も遅くなります。
+同じserviceが実行中ならsystemdは重ねて起動しません。
+手動実行との排他には既存の `STATE_DIR/agent.lock` も使います。
+起動時のネットワーク待機を設定していますが、APIが利用できない場合は失敗を記録し、
+次回のtimerで再試行します。`Restart=no` で即時再起動はしません。
+複数件の処理を途中で切らないよう `TimeoutStartSec=infinity` としています。
+
+### インストール（起動しない）
+
+以下は既存の実行ユーザーで、リポジトリ直下から行います。
+`/path/to/farm2` を実際の絶対パスに置き換えてください。
+この手順は環境ファイルや状態を初期化しません。
+
+```sh
+cd /path/to/farm2
+sudo install -m 644 printer_agent/systemd/farm2-printer-agent.service /etc/systemd/system/
+sudo install -m 644 printer_agent/systemd/farm2-printer-agent.timer /etc/systemd/system/
+sudoedit /etc/systemd/system/farm2-printer-agent.service
+```
+
+serviceの `User=CHANGE_ME` を既存の実行ユーザー名に、`WorkingDirectory` と
+`ExecStart` の `/path/to/farm2` を実際の配置先に変更します。
+既存venvのPythonを直接使うため、activateは不要です。rootでは実行しません。
+同じユーザーでvenv・コードを読み取り、状態ディレクトリへ書き込み、CUPSを利用できることを確認します。
+環境ファイルはsystemdが読み込みます（既存の600を維持）。
+`STATE_DIR=/var/lib/farm2-printer-agent` が手動実行時と同じことも確認してください。
+
+配布serviceの `ExecStart` は `/usr/bin/env TEST_MODE=1` を指定しているため、
+既存の環境ファイルが `TEST_MODE=0` でもテストモードになります。
+ただし**テストモードも実ジョブを取得してfailedにする**ため、確認用ジョブだけで実施してください。
+更新・再導入時は、以前作成した実印刷用drop-inが残っていないか `systemctl cat` で確認します。
+
+```sh
+sudo systemd-analyze verify /etc/systemd/system/farm2-printer-agent.service /etc/systemd/system/farm2-printer-agent.timer
+sudo systemctl daemon-reload
+sudo systemctl cat farm2-printer-agent.service
+lpstat -p Canon_LBP244_Direct
+```
+
+ここまでではtimerを有効化しません。既存の実印刷ジョブが待機していないことをRails画面で確認し、
+専用の確認用ジョブを登録してから、まずserviceを1回だけ実行します。
+
+```sh
+sudo systemctl start farm2-printer-agent.service
+sudo journalctl -u farm2-printer-agent.service -n 100 --no-pager
+```
+
+ログとRailsの結果報告で「テストモードのため印刷していません」を確認します。
+`systemctl start` はワンショット処理の終了まで待ちます。
+設定不備・認証エラー・状態保存エラーがある場合は解消してから進みます。
+
+### 実機で確認後に有効化
+
+テストモードで約30秒ごとの受付とログを確認する場合は、次を実行します。
+起動後30秒を過ぎていれば、timer開始直後にserviceが動く場合があります。
+
+```sh
+sudo systemctl enable --now farm2-printer-agent.timer
+sudo systemctl list-timers --all farm2-printer-agent.timer
+```
+
+実印刷へ切り替える場合は、まず下記「停止」の手順で停止し、
+`sudo systemctl edit farm2-printer-agent.service` で次のdrop-inを作ります。
+パスはインストール時と同じ実際の絶対パスに置き換えます。
+これは環境ファイルの値にかかわらず、実印刷を明示的に許可する設定です。
+
+```ini
+[Service]
+ExecStart=
+ExecStart=/usr/bin/env TEST_MODE=0 /path/to/farm2/printer_agent/.venv/bin/python -u /path/to/farm2/printer_agent/agent.py
+```
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl cat farm2-printer-agent.service
+sudo systemctl start farm2-printer-agent.service
+sudo journalctl -u farm2-printer-agent.service -n 100 --no-pager
+```
+
+専用テストジョブのCUPSジョブID、Railsの「投入済」、実際の出力を照合します。
+確認できてから `sudo systemctl enable --now farm2-printer-agent.timer` を実行します。
+テストモードへ戻す場合は、停止後に同じdrop-inの `TEST_MODE=0` を `TEST_MODE=1` に変更し、
+`daemon-reload` と `systemctl cat` で反映を確認してから再開してください。
+
+### 停止・状態・ログ
+
+```sh
+sudo systemctl disable --now farm2-printer-agent.timer
+systemctl is-active farm2-printer-agent.service
+```
+
+timerの停止だけでは、実行中のserviceは停止しません。
+通常はserviceが終了するまで待ち、`inactive` または `failed` を確認してから更新します。
+緊急停止は `sudo systemctl stop farm2-printer-agent.service` ですが、
+CUPSへ投入済みのジョブは取り消せず、途中のジョブは「要確認」になる可能性があります。
+投入済みジョブの確認・取消はCUPS側で行い、結果不明のジョブを自動再印刷しないでください。
+
+```sh
+systemctl status farm2-printer-agent.timer farm2-printer-agent.service
+systemctl is-enabled farm2-printer-agent.timer
+systemctl list-timers --all farm2-printer-agent.timer
+sudo journalctl -u farm2-printer-agent.service -n 100 --no-pager
+sudo journalctl -u farm2-printer-agent.service -f
+```
+
+ワンショットserviceは正常終了後も `inactive (dead)` になります。
+timerの `active (waiting)`、次回予定、serviceの終了コードとJSONログを合わせて確認します。
+個別ジョブの成否は終了コードだけで判断せず、Rails画面でも確認してください。
+
+### 更新
+
+停止手順でtimerを無効化し、service終了を確認してから、既存ユーザーで実行します。
+
+```sh
+cd /path/to/farm2
+git switch develop
+git pull --ff-only origin develop
+printer_agent/.venv/bin/python -m pip install -r printer_agent/requirements.txt
+```
+
+unitに変更があれば、インストール手順に従って再コピー・ユーザーとパスの設定・verifyを行い、
+`sudo systemctl daemon-reload` を実行します。
+`.venv`、環境ファイル、状態ディレクトリを削除・再作成しません。
+`systemctl cat` でdrop-inを含めたTEST_MODEとパスを確認してから、確認用ジョブで1回実行し、
+結果を確認後に `sudo systemctl enable --now farm2-printer-agent.timer` で再開します。
+実印刷用drop-inはunitをコピーし直しても残ることに注意してください。
+
+### 再起動後の確認と残りの実機試験
+
+以下はRaspberry Pi実機で手動実施します。このPRだけでは実機試験完了にはなりません。
+既存の実印刷ジョブに影響しない時間帯に、専用テストジョブで段階的に行います。
+
+- A5・A4それぞれで片面・両面（長辺・短辺）と1部・複数部を指定し、
+  CUPSジョブID、Railsの履歴、実際の用紙サイズ・向き・部数を照合する。
+- 結果報告時の通信断から復旧し、保存結果の再送だけが行われ、CUPS投入が増えないことを確認する。
+  CUPS投入直後の異常終了・再起動で結果が保存されなかった場合は、Railsのタイムアウト後に
+  「要確認」になり、無条件に再投入されないことを確認する。状態ファイルを削除して再試行しない。
+- timer有効化後にRaspberry Piを再起動し、次のコマンドで自動受付の再開を確認する。
+  確認用ジョブを登録して受付・結果報告まで確認し、実印刷モードなら実際の出力も照合する。
+
+```sh
+systemctl is-enabled farm2-printer-agent.timer
+systemctl status farm2-printer-agent.timer farm2-printer-agent.service
+systemctl list-timers --all farm2-printer-agent.timer
+sudo journalctl -b -u farm2-printer-agent.service --no-pager
+```
+
+`job-media-sheets-completed` はLBP244では信頼できないため、完了判定には使いません。
+CUPS投入済みと物理的な印刷完了を区別し、紙の出力を現地で確認します。
+
+## Phase5の検証結果
+
+2026-12-09、Linux / Python 3.13.5で `python -m pytest -q` を実行し、
+**82 passed, 1 skipped** でした。既存の80件に加え、既存環境が実印刷モードでも
+serviceの起動コマンドがテストモードを優先することと、timerの起動・再実行設定を確認しました。
+この環境には `systemd-analyze` がないためunitの構文検証はスキップしています。
+同ツールがある環境（GitHub ActionsのUbuntuを含む）ではpytest内で `systemd-analyze verify` も実行します。
+`git diff --check` も確認しました。`agent.py` は変更していません。
+
+実機でのservice/timer起動・再起動後の受付再開・残りの印刷試験は未実施です。
+上記手順で実機確認後に有効化してください。
+
+参考: [systemd.timerの公式仕様](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)。
+
+## Phase4の検証結果（2026-12-06時点）
 
 2026-12-06、Linux / Python 3.13.5で検証しました。
 

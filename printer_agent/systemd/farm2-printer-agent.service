@@ -1,0 +1,21 @@
+[Unit]
+Description=farm2 printer agent (one shot)
+Wants=network-online.target
+After=network-online.target cups.service
+
+[Service]
+Type=oneshot
+# Replace these paths and the user with the existing Raspberry Pi installation.
+User=CHANGE_ME
+WorkingDirectory=/path/to/farm2/printer_agent
+EnvironmentFile=/etc/farm2-printer-agent.env
+# Keep installation safe even if the existing environment file has TEST_MODE=0.
+# Enable real printing only with the explicit override documented in README.md.
+ExecStart=/usr/bin/env TEST_MODE=1 /path/to/farm2/printer_agent/.venv/bin/python -u /path/to/farm2/printer_agent/agent.py
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=farm2-printer-agent
+# A run can process several jobs; do not interrupt it at the usual start timeout.
+TimeoutStartSec=infinity
+Restart=no
