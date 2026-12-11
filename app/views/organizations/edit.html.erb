@@ -1,188 +1,207 @@
 <h1 data-controller="page-loader" data-page-loader-modules-value="pages/organizations">管理情報変更</h1>
+<% tabs = {
+     basic: {label: "基本", attributes: %i[name workers_count lands_count machines_count chemicals_count daily_worker chemical_group_count location]},
+     zengin: {label: "全銀", attributes: %i[consignor_code consignor_name bank_code branch_code account_type_id account_number]},
+     work_defaults: {label: "作業種別の既定値", attributes: %i[broccoli_work_type_id broccoli_work_kind_id rice_planting_id whole_crop_work_kind_id contract_work_type_id maintenance_id cleaning_id harvesting_work_kind_id straw_id training_id truck_id]},
+     links: {label: "連携", attributes: %i[url line_channel_id line_channel_access_token line_channel_secret print_job_timeout_minutes]}
+   } %>
 <% if @printer_token %>
   <% content_for :head do %>
     <meta name="turbo-cache-control" content="no-cache">
   <% end %>
 <% end %>
 <%= error_print(@organization) %>
-<%= form_with(model: @organization) do |f| %>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-        <%= f.label :name, class: "col-form-label-lg form-label" %>
-        <%= f.text_field :name, {maxlength: 20, size: 20, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-9">
-      <div id="map" class="ratio ratio-21x9"></div>
-    </div>
-  </div>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-      <%= f.label :workers_count, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :workers_count, {min: 2, max: 50, step: 1, required: true, class: "form-control"} %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :lands_count, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :lands_count, {min: 0, max: 99, step: 1, required: true, class: "form-control"} %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :machines_count, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :machines_count, {min: 0, max: 50, step: 1, required: true, class: "form-control"} %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :chemicals_count, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :chemicals_count, {min: 0, max: 50, step: 1, required: true, class: "form-control"} %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-        <%= f.label :daily_worker, class: "col-form-label-lg form-label" %>
-        <%= f.select :daily_worker, @organization.localed_daily_workers, {}, {class: "form-select"} %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :chemical_group_count, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :chemical_group_count, {min: 0, max: 5, step: 1, required: true, class: "form-control"} %>
-    </div>
-  </div>
-  <div class="row" data-controller="bank-branch-lookup" data-bank-branch-lookup-url-value="<%= lookup_banks_path %>">
-    <div class="field mb-3 col-md-3">
-      <%= f.label :consignor_code, class: "col-form-label-lg form-label" %>
-      <%= f.text_field :consignor_code, {maxlength: 10, pattern: "\\d+", class: "form-control"} %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :consignor_name, class: "col-form-label-lg form-label" %>
-      <%= f.text_field :consignor_name, {maxlength: 40, class: "form-control"} %>
-    </div>
-    <div class="field mb-3 col-md-2">
-      <%= f.label :bank_code, class: "col-form-label-lg form-label" %>
-      <%= f.text_field :bank_code, {maxlength: 4, pattern: "\\d{4}", class: "form-control",
-            data: {bank_branch_lookup_target: "bankCode", action: "input->bank-branch-lookup#fetch"}} %>
-      <div id="bank_code_name" class="form-text"></div>
-    </div>
-    <div class="field mb-3 col-md-2">
-      <%= f.label :branch_code, class: "col-form-label-lg form-label" %>
-      <%= f.text_field :branch_code, {maxlength: 3, pattern: "\\d{3}", class: "form-control",
-            data: {bank_branch_lookup_target: "branchCode", action: "input->bank-branch-lookup#fetch"}} %>
-      <div id="branch_code_name" class="form-text"></div>
-    </div>
-    <div class="field mb-3 col-md-2">
-      <%= f.label :account_type_id, class: "col-form-label-lg form-label" %>
-      <%= f.select(:account_type_id, enum_options_for(Organization, :account_type_id), {}, class: "form-select") %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-      <%= f.label :account_number, class: "col-form-label-lg form-label" %>
-      <%= f.text_field :account_number, {maxlength: 7, pattern: "\\d{7}", class: "form-control"} %>
-    </div>
-    <div class="field mb-3 col-md-6">
-      <%= f.label :url, class: "col-form-label-lg form-label" %>
-      <%= f.url_field :url, {maxlength: 255, class: "form-control"} %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-      <%= f.label :broccoli_work_type_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:broccoli_work_type_id, @work_types, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :broccoli_work_kind_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:broccoli_work_kind_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :rice_planting_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:rice_planting_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :whole_crop_work_kind_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:whole_crop_work_kind_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-      <%= f.label :contract_work_type_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:contract_work_type_id, @work_types, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :maintenance_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:maintenance_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :cleaning_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:cleaning_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :harvesting_work_kind_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:harvesting_work_kind_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-      <%= f.hidden_field :location, {value: "(#{current_location})"} %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-      <%= f.label :straw_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:straw_id, @work_types, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :training_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:training_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :truck_id, class: "col-form-label-lg form-label" %>
-      <%= f.collection_select(:truck_id, MachineType.usual, :id, :name, {include_blank: true}, {class: "form-select"}) %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-      <%= f.label :line_channel_id, class: "col-form-label-lg form-label" %>
-      <%= f.text_field :line_channel_id, {maxlength: 20, class: "form-control"} %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :line_channel_access_token, class: "col-form-label-lg form-label" %>
-      <%= f.password_field :line_channel_access_token, {autocomplete: "new-password", class: "form-control",
-            placeholder: @organization.line_channel_access_token.present? ? "設定済み(変更時のみ入力)" : nil} %>
-    </div>
-    <div class="field mb-3 col-md-3">
-      <%= f.label :line_channel_secret, class: "col-form-label-lg form-label" %>
-      <%= f.password_field :line_channel_secret, {autocomplete: "new-password", class: "form-control",
-            placeholder: @organization.line_channel_secret.present? ? "設定済み(変更時のみ入力)" : nil} %>
-    </div>
-    <% if @organization.line_channel_id.present? || @organization.line_channel_access_token.present? || @organization.line_channel_secret.present? %>
-      <div class="field mb-3 col-md-3 d-flex align-items-end">
-        <div class="form-check">
-          <%= check_box_tag :clear_line_channel, "1", false, class: "form-check-input" %>
-          <%= label_tag :clear_line_channel, "LINEの設定を削除する", class: "form-check-label" %>
+<%= form_with(model: @organization, data: {controller: "form-tabs", action: "invalid->form-tabs#showInvalid:capture"}) do |f| %>
+  <%= f.hidden_field :location, {value: "(#{current_location})"} %>
+  <%= form_tab_nav(@organization, tabs, prefix: "organization", selected: params[:tab]) %>
+  <div class="tab-content mb-3">
+    <%= form_tab_pane(@organization, tabs, :basic, prefix: "organization", selected: params[:tab]) do %>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+            <%= f.label :name, class: "col-form-label-lg form-label" %>
+            <%= f.text_field :name, {maxlength: 20, size: 20, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-9">
+          <div id="map" class="ratio ratio-21x9"></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+          <%= f.label :workers_count, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :workers_count, {min: 2, max: 50, step: 1, required: true, class: "form-control"} %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :lands_count, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :lands_count, {min: 0, max: 99, step: 1, required: true, class: "form-control"} %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :machines_count, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :machines_count, {min: 0, max: 50, step: 1, required: true, class: "form-control"} %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :chemicals_count, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :chemicals_count, {min: 0, max: 50, step: 1, required: true, class: "form-control"} %>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+            <%= f.label :daily_worker, class: "col-form-label-lg form-label" %>
+            <%= f.select :daily_worker, @organization.localed_daily_workers, {}, {class: "form-select"} %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :chemical_group_count, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :chemical_group_count, {min: 0, max: 5, step: 1, required: true, class: "form-control"} %>
         </div>
       </div>
     <% end %>
-  </div>
-  <h2 class="h5 mt-2">印刷エージェント</h2>
-  <div class="row">
-    <div class="field mb-3 col-md-3">
-      <%= f.label :print_job_timeout_minutes, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :print_job_timeout_minutes, {min: 1, max: 60, step: 1, required: true, class: "form-control"} %>
-      <div class="form-text">印刷を始めてからこの時間内に結果の報告がなければ「要確認」にします</div>
-    </div>
-    <div class="field mb-3 col-md-9" id="printer_token_section">
-      <div class="col-form-label-lg">トークン</div>
-      <% if @printer_token %>
-        <div class="alert alert-warning mb-2" role="alert">
-          <div class="mb-1">印刷エージェントに設定してください。この画面を離れると二度と表示できません。</div>
-          <input type="text" id="printer_token" class="form-control font-monospace" value="<%= @printer_token %>" readonly aria-label="発行したトークン">
+    <%= form_tab_pane(@organization, tabs, :zengin, prefix: "organization", selected: params[:tab]) do %>
+      <div class="row" data-controller="bank-branch-lookup" data-bank-branch-lookup-url-value="<%= lookup_banks_path %>">
+        <div class="field mb-3 col-md-3">
+          <%= f.label :consignor_code, class: "col-form-label-lg form-label" %>
+          <%= f.text_field :consignor_code, {maxlength: 10, pattern: "\\d+", class: "form-control"} %>
         </div>
-      <% end %>
-      <div class="d-flex align-items-center gap-2">
-        <span id="printer_token_status" class="badge <%= @organization.printer_token_issued? ? "bg-success" : "bg-secondary" %>">
-          <%= @organization.printer_token_issued? ? "発行済み" : "未発行" %>
-        </span>
-        <% if @organization.printer_token_issued? %>
-          <button type="submit" form="issue_printer_token_form" class="btn btn-outline-danger btn-sm"
-                  data-turbo-confirm="トークンを再発行すると、今のトークンは使えなくなります。よろしいですか?">再発行</button>
-          <button type="submit" form="revoke_printer_token_form" class="btn btn-outline-secondary btn-sm"
-                  data-turbo-confirm="トークンを無効にすると、印刷エージェントから接続できなくなります。よろしいですか?">無効化</button>
-        <% else %>
-          <button type="submit" form="issue_printer_token_form" class="btn btn-outline-primary btn-sm">発行</button>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :consignor_name, class: "col-form-label-lg form-label" %>
+          <%= f.text_field :consignor_name, {maxlength: 40, class: "form-control"} %>
+        </div>
+        <div class="field mb-3 col-md-2">
+          <%= f.label :bank_code, class: "col-form-label-lg form-label" %>
+          <%= f.text_field :bank_code, {maxlength: 4, pattern: "\\d{4}", class: "form-control",
+                data: {bank_branch_lookup_target: "bankCode", action: "input->bank-branch-lookup#fetch"}} %>
+          <div id="bank_code_name" class="form-text"></div>
+        </div>
+        <div class="field mb-3 col-md-2">
+          <%= f.label :branch_code, class: "col-form-label-lg form-label" %>
+          <%= f.text_field :branch_code, {maxlength: 3, pattern: "\\d{3}", class: "form-control",
+                data: {bank_branch_lookup_target: "branchCode", action: "input->bank-branch-lookup#fetch"}} %>
+          <div id="branch_code_name" class="form-text"></div>
+        </div>
+        <div class="field mb-3 col-md-2">
+          <%= f.label :account_type_id, class: "col-form-label-lg form-label" %>
+          <%= f.select(:account_type_id, enum_options_for(Organization, :account_type_id), {}, class: "form-select") %>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+          <%= f.label :account_number, class: "col-form-label-lg form-label" %>
+          <%= f.text_field :account_number, {maxlength: 7, pattern: "\\d{7}", class: "form-control"} %>
+        </div>
+      </div>
+    <% end %>
+    <%= form_tab_pane(@organization, tabs, :work_defaults, prefix: "organization", selected: params[:tab]) do %>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+          <%= f.label :broccoli_work_type_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:broccoli_work_type_id, @work_types, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :broccoli_work_kind_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:broccoli_work_kind_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :rice_planting_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:rice_planting_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :whole_crop_work_kind_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:whole_crop_work_kind_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+          <%= f.label :contract_work_type_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:contract_work_type_id, @work_types, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :maintenance_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:maintenance_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :cleaning_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:cleaning_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :harvesting_work_kind_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:harvesting_work_kind_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+          <%= f.label :straw_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:straw_id, @work_types, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :training_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:training_id, @work_kinds, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :truck_id, class: "col-form-label-lg form-label" %>
+          <%= f.collection_select(:truck_id, MachineType.usual, :id, :name, {include_blank: true}, {class: "form-select"}) %>
+        </div>
+      </div>
+    <% end %>
+    <%= form_tab_pane(@organization, tabs, :links, prefix: "organization", selected: params[:tab]) do %>
+      <div class="row">
+        <div class="field mb-3 col-md-6">
+          <%= f.label :url, class: "col-form-label-lg form-label" %>
+          <%= f.url_field :url, {maxlength: 255, class: "form-control"} %>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+          <%= f.label :line_channel_id, class: "col-form-label-lg form-label" %>
+          <%= f.text_field :line_channel_id, {maxlength: 20, class: "form-control"} %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :line_channel_access_token, class: "col-form-label-lg form-label" %>
+          <%= f.password_field :line_channel_access_token, {autocomplete: "new-password", class: "form-control",
+                placeholder: @organization.line_channel_access_token.present? ? "設定済み(変更時のみ入力)" : nil} %>
+        </div>
+        <div class="field mb-3 col-md-3">
+          <%= f.label :line_channel_secret, class: "col-form-label-lg form-label" %>
+          <%= f.password_field :line_channel_secret, {autocomplete: "new-password", class: "form-control",
+                placeholder: @organization.line_channel_secret.present? ? "設定済み(変更時のみ入力)" : nil} %>
+        </div>
+        <% if @organization.line_channel_id.present? || @organization.line_channel_access_token.present? || @organization.line_channel_secret.present? %>
+          <div class="field mb-3 col-md-3 d-flex align-items-end">
+            <div class="form-check">
+              <%= check_box_tag :clear_line_channel, "1", false, class: "form-check-input" %>
+              <%= label_tag :clear_line_channel, "LINEの設定を削除する", class: "form-check-label" %>
+            </div>
+          </div>
         <% end %>
       </div>
-    </div>
+      <h2 class="h5 mt-2">印刷エージェント</h2>
+      <div class="row">
+        <div class="field mb-3 col-md-3">
+          <%= f.label :print_job_timeout_minutes, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :print_job_timeout_minutes, {min: 1, max: 60, step: 1, required: true, class: "form-control"} %>
+          <div class="form-text">印刷を始めてからこの時間内に結果の報告がなければ「要確認」にします</div>
+        </div>
+        <div class="field mb-3 col-md-9" id="printer_token_section">
+          <div class="col-form-label-lg">トークン</div>
+          <% if @printer_token %>
+            <div class="alert alert-warning mb-2" role="alert">
+              <div class="mb-1">印刷エージェントに設定してください。この画面を離れると二度と表示できません。</div>
+              <input type="text" id="printer_token" class="form-control font-monospace" value="<%= @printer_token %>" readonly aria-label="発行したトークン">
+            </div>
+          <% end %>
+          <div class="d-flex align-items-center gap-2">
+            <span id="printer_token_status" class="badge <%= @organization.printer_token_issued? ? "bg-success" : "bg-secondary" %>">
+              <%= @organization.printer_token_issued? ? "発行済み" : "未発行" %>
+            </span>
+            <% if @organization.printer_token_issued? %>
+              <button type="submit" form="issue_printer_token_form" class="btn btn-outline-danger btn-sm"
+                      data-turbo-confirm="トークンを再発行すると、今のトークンは使えなくなります。よろしいですか?">再発行</button>
+              <button type="submit" form="revoke_printer_token_form" class="btn btn-outline-secondary btn-sm"
+                      data-turbo-confirm="トークンを無効にすると、印刷エージェントから接続できなくなります。よろしいですか?">無効化</button>
+            <% else %>
+              <button type="submit" form="issue_printer_token_form" class="btn btn-outline-primary btn-sm">発行</button>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    <% end %>
   </div>
   <div class="btn-toolbar">
     <div class="btn-group mr-2">

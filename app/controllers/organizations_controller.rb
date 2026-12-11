@@ -5,6 +5,7 @@ class OrganizationsController < ApplicationController
   before_action :set_masters, only: [:edit, :update]
   before_action :set_organization
   helper GmapHelper
+  helper FormTabsHelper
 
   def edit
     # 共通の flash 表示に出さないよう、取り出して消す
@@ -25,12 +26,12 @@ class OrganizationsController < ApplicationController
   # 印刷エージェントのトークンを発行(再発行)する。トークンは次の画面で1回だけ表示する
   def issue_printer_token
     token = @organization.object.issue_printer_token!
-    redirect_to edit_organization_path(@organization), flash: { printer_token: token }
+    redirect_to edit_organization_path(@organization, tab: "links"), flash: { printer_token: token }
   end
 
   def revoke_printer_token
     @organization.object.revoke_printer_token!
-    redirect_to edit_organization_path(@organization)
+    redirect_to edit_organization_path(@organization, tab: "links")
   end
 
   private
@@ -85,7 +86,8 @@ class OrganizationsController < ApplicationController
         :straw_id,
         :training_id,
         :truck_id,
-        :location, :print_job_timeout_minutes,
+        :location,
+        :print_job_timeout_minutes,
         :line_channel_id, *LINE_CHANNEL_SECRETS
       ])
   end

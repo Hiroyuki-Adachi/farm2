@@ -1,70 +1,84 @@
 <h1>システム保守</h1>
+<% tabs = {
+     period: {label: "期間", attributes: %i[start_date end_date term term_name]},
+     price: {label: "単価", attributes: %i[default_price default_fee relative_price dry_price adjust_price dry_adjust_price half_sum_flag]},
+     waste: {label: "廃棄・ロール", attributes: %i[waste_price waste_drying_price waste_adjust_price roll_price]}
+   } %>
 
 <%= error_print(@system) %>
-<%= form_with(model: @system) do |f| %>
-  <div class="row">
-    <div class="col-md-2 mb-3">
-      <%= f.label :start_date, class: "col-form-label-lg form-label" %>
-      <%= f.date_field :start_date, {required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :end_date, class: "col-form-label-lg form-label" %>
-      <%= f.date_field :end_date, {required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :term_name, class: "col-form-label-lg form-label" %>
-      <%= f.text_field :term_name, {maxlength: 10, required: true, class: "form-control"} %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="col-md-2 mb-3">
-      <%= f.label :default_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :default_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :default_fee, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :default_fee, {min: 0, max: 99999, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :relative_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :relative_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="col-md-2 mb-3">
-      <%= f.label :dry_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :dry_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :adjust_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :adjust_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :dry_adjust_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :dry_adjust_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :half_sum_flag, class: "col-form-label-lg form-label" %>
-      <%= f.check_box :half_sum_flag, {class: "form-check"}, 1, 0 %>
-    </div>
-  </div>
-  <div class="row">
-    <div class="col-md-2 mb-3">
-      <%= f.label :waste_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :waste_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :waste_drying_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :waste_drying_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :waste_adjust_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :waste_adjust_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
-    </div>
-    <div class="col-md-2 mb-3">
-      <%= f.label :roll_price, class: "col-form-label-lg form-label" %>
-      <%= f.number_field :roll_price, {min: 0, max: 99.9, step: 0.1, required: true, class: "form-control"} %>
-    </div>
+<%= form_with(model: @system, data: {controller: "form-tabs", action: "invalid->form-tabs#showInvalid:capture"}) do |f| %>
+  <%= form_tab_nav(@system, tabs, prefix: "system") %>
+  <div class="tab-content mb-3">
+    <%= form_tab_pane(@system, tabs, :period, prefix: "system") do %>
+      <div class="row">
+        <div class="col-md-2 mb-3">
+          <%= f.label :start_date, class: "col-form-label-lg form-label" %>
+          <%= f.date_field :start_date, {required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :end_date, class: "col-form-label-lg form-label" %>
+          <%= f.date_field :end_date, {required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :term_name, class: "col-form-label-lg form-label" %>
+          <%= f.text_field :term_name, {maxlength: 10, required: true, class: "form-control"} %>
+        </div>
+      </div>
+    <% end %>
+    <%= form_tab_pane(@system, tabs, :price, prefix: "system") do %>
+      <div class="row">
+        <div class="col-md-2 mb-3">
+          <%= f.label :default_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :default_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :default_fee, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :default_fee, {min: 0, max: 99999, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :relative_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :relative_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-2 mb-3">
+          <%= f.label :dry_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :dry_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :adjust_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :adjust_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :dry_adjust_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :dry_adjust_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :half_sum_flag, class: "col-form-label-lg form-label" %>
+          <%= f.check_box :half_sum_flag, {class: "form-check"}, 1, 0 %>
+        </div>
+      </div>
+    <% end %>
+    <%= form_tab_pane(@system, tabs, :waste, prefix: "system") do %>
+      <div class="row">
+        <div class="col-md-2 mb-3">
+          <%= f.label :waste_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :waste_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :waste_drying_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :waste_drying_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :waste_adjust_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :waste_adjust_price, {min: 0, max: 9999, required: true, class: "form-control"} %>
+        </div>
+        <div class="col-md-2 mb-3">
+          <%= f.label :roll_price, class: "col-form-label-lg form-label" %>
+          <%= f.number_field :roll_price, {min: 0, max: 99.9, step: 0.1, required: true, class: "form-control"} %>
+        </div>
+      </div>
+    <% end %>
   </div>
   <div class="btn-toolbar">
     <div class="btn-group mr-2">

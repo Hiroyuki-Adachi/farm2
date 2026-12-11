@@ -23,6 +23,15 @@ function initMap(){
     });
 }
 
+// 地図はタブの中にあるため、非表示のタブで初期化すると Google Maps がエラーになる。
+// 入力エラーで別のタブを開いて表示したときは、地図のタブを初めて開いたときに初期化する
 export const init = () => {
-  initMap();
+  const pane = document.getElementById("map").closest(".tab-pane");
+  if (!pane || pane.classList.contains("active")) {
+    initMap();
+    return;
+  }
+
+  const button = document.querySelector(`[data-bs-target="#${pane.id}"]`);
+  button.addEventListener("shown.bs.tab", () => initMap(), { once: true });
 };
