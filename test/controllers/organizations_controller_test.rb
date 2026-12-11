@@ -110,6 +110,8 @@ class OrganizationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_content
     assert_select "#organization-links-tab.active .badge", text: "!"
+    assert_select "#organization_print_job_timeout_minutes[value='61']"
+    assert_equal 10, @organization.reload.print_job_timeout_minutes
   end
 
   test "印刷エージェントのトークンを発行し、次の画面で1回だけ表示する" do

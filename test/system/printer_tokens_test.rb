@@ -4,6 +4,9 @@ require "application_system_test_case"
 class PrinterTokensTest < ApplicationSystemTestCase
   setup do
     block_google_maps
+    # スムーズスクロール中にクリック位置がずれないようにする
+    page.driver.browser.page.command("Emulation.setEmulatedMedia",
+                                     features: [{ name: "prefers-reduced-motion", value: "reduce" }])
     @user = users(:users1)
     @organization = organizations(:org)
     login
