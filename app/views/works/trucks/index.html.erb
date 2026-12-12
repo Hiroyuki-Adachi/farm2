@@ -43,12 +43,12 @@
   <%= hidden_field_tag :work_kind_id, @selected_work_kind&.id %>
   <%= hidden_field_tag :month, @selected_month || "all" %>
   <%= hidden_field_tag :section_id, @selected_section&.id %>
-<div id="truck-table-scroll" class="table-responsive mb-3" role="region" aria-label="自家用車利用一覧" tabindex="0">
+<div id="truck-table-scroll" class="table-responsive mb-3" role="region" aria-label="自家用車利用一覧" tabindex="0" data-pages--trucks-form-target="scroll">
 <table class="table table-striped text-nowrap mb-0">
   <thead>
     <tr>
-      <th>作業日</th>
-      <th>作業分類</th>
+      <th class="truck-sticky-col" data-pages--trucks-form-target="stickyFirst">作業日</th>
+      <th class="truck-sticky-col truck-sticky-col-2">作業分類</th>
       <% @trucks.each do |truck| %>
         <th><%= truck.owner.name %></th>
       <% end %>
@@ -57,8 +57,8 @@
   <tbody>
     <% @works.each do |work| %>
       <tr>
-        <td><%= work.worked_at_long %></td>
-        <td><%= work.work_type_name %></td>
+        <td class="truck-sticky-col"><%= work.worked_at_long %></td>
+        <td class="truck-sticky-col truck-sticky-col-2"><%= work.work_type_name %></td>
         <% @trucks.each do |truck| %>
           <% work_result = @work_result_by_work_id_and_machine_id[[work.id, truck.id]] %>
           <% machine_result = @machine_result_hours[[truck.id, work_result.id]] if work_result %>
