@@ -10,6 +10,9 @@ class PrintJobDecorator < Draper::Decorator
     "canceled" => "bg-light text-dark border"
   }.freeze
 
+  # #1405 一覧では、エラー内容をこの文字数で省略して表示する
+  ERROR_SUMMARY_LENGTH = 40
+
   def status_name
     I18n.t("activerecord.enums.print_job.statuses.#{object.status}")
   end
@@ -25,5 +28,13 @@ class PrintJobDecorator < Draper::Decorator
 
   def requested_at
     object.created_at.strftime("%Y-%m-%d %H:%M")
+  end
+
+  def error_truncated?
+    object.error_message.to_s.length > ERROR_SUMMARY_LENGTH
+  end
+
+  def error_summary
+    object.error_message.to_s.truncate(ERROR_SUMMARY_LENGTH)
   end
 end
