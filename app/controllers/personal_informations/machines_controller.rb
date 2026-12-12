@@ -6,6 +6,6 @@ class PersonalInformations::MachinesController < PersonalInformationsController
   private
 
   def personal_machine_results
-    MachineResult.for_personal(@worker.home, between_worked_at.first)
+    MachineResult.for_personal(@worker.home, personal_work_period.display_from)
   end
 end
