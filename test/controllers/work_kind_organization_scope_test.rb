@@ -56,9 +56,17 @@ class WorkKindOrganizationScopeTest < ActionDispatch::IntegrationTest
     assert_redirected_to machine_types_path
     assert_equal [@own.id, @other.id].sort, machine_type.reload.work_kinds.ids.sort
 
-    patch machine_type_path(machine_type), params: {
-      machine_type: { name: machine_type.name, display_order: machine_type.display_order }, work_kinds: [@other.id]
-    }
+    # 他組織の作業種別が含まれていれば、種別そのものも保存しない
+    assert_no_changes -> { [machine_type.reload.name, machine_type.work_kinds.ids.sort] } do
+      patch machine_type_path(machine_type), params: {
+        machine_type: { name: "変更", display_order: machine_type.display_order }, work_kinds: [@other.id]
+      }
+    end
+    assert_response :not_found
+
+    assert_no_difference("MachineType.count") do
+      post machine_types_path, params: { machine_type: { name: "新規", display_order: 99 }, work_kinds: [@other.id] }
+    end
     assert_response :not_found
   end
 
@@ -76,9 +84,17 @@ class WorkKindOrganizationScopeTest < ActionDispatch::IntegrationTest
     assert_redirected_to chemical_types_path
     assert_equal [@own.id, @other.id].sort, chemical_type.reload.work_kinds.ids.sort
 
-    patch chemical_type_path(chemical_type), params: {
-      chemical_type: { name: chemical_type.name, display_order: chemical_type.display_order }, work_kinds: [@other.id]
-    }
+    # 他組織の作業種別が含まれていれば、種別そのものも保存しない
+    assert_no_changes -> { [chemical_type.reload.name, chemical_type.work_kinds.ids.sort] } do
+      patch chemical_type_path(chemical_type), params: {
+        chemical_type: { name: "変更", display_order: chemical_type.display_order }, work_kinds: [@other.id]
+      }
+    end
+    assert_response :not_found
+
+    assert_no_difference("ChemicalType.count") do
+      post chemical_types_path, params: { chemical_type: { name: "新規", display_order: 99 }, work_kinds: [@other.id] }
+    end
     assert_response :not_found
   end
 
