@@ -1,6 +1,8 @@
 require "test_helper"
 
 class DryingsHelperTest < ActionView::TestCase
+  include DryingsHelper
+
   # #1400 袋数(重さ/30)を小数1位で切り捨ててから単価を掛け、金額は丸めない
   test "乾燥調整費は袋数を小数1位で切り捨て、金額は丸めない" do
     # 2270.4kg => 75.68袋 => 75.6袋
