@@ -37,7 +37,30 @@ class DryingTest < ActiveSupport::TestCase
 
     assert_equal adjustment1.rice_bag * @system2015.dry_adjust_price, drying2.amount(@system2015, drying2.home_id)
     assert_equal adjustment1.waste_weight / Drying::KG_PER_BAG_WASTE * @system2015.waste_price, drying2.waste_amount(@system2015, drying2.home_id)
-    assert_equal (rice_weight1 / Drying::KG_PER_BAG_RICE * @system2015.dry_price).floor(-1), @drying1.amount(@system2015, @drying1.home_id)
+    assert_equal (rice_weight1 / Drying::KG_PER_BAG_RICE).floor(1) * @system2015.dry_price, @drying1.amount(@system2015, @drying1.home_id)
+  end
+
+  # #1400 袋数(重さ/30)を小数1位で切り捨ててから単価を掛け、金額は丸めない
+  test "乾燥調整価格は袋数を小数1位で切り捨ててから計算する" do
+    # 1069.2 + 1201.2 = 2270.4kg => 75.68袋 => 75.6袋
+    assert_equal BigDecimal("2270.4"), @drying1.harvest_weight(@system2015)
+
+    @system2015.dry_price = 1234
+    assert_equal BigDecimal("93290.4"), @drying1.amount(@system2015, @drying1.home_id)
+  end
+
+  # #1400 袋数は搬入ごとに切り捨てる。世帯別集計もその袋数を合計し、一覧の金額の合計と一致させる
+  test "世帯別集計の袋数は搬入ごとに切り捨てて合計する" do
+    home = homes(:home5)
+    dryings = create_country_dryings(home, [31.5, 31.5])
+    @system2015.dry_price = 1000
+
+    bags = Drying.calc_total(dryings, home, @system2015)[3]
+
+    # 31.5kg / 30 = 1.05袋 => 1.0袋 が2件。合計重量(63kg => 2.1袋)からは切り捨てない
+    assert_equal BigDecimal("2.0"), bags[:country]
+    assert_equal(BigDecimal("2000"), dryings.sum { |drying| drying.amount(@system2015, home.id) })
+    assert_equal(dryings.sum { |drying| drying.amount(@system2015, home.id) }, bags[:country] * @system2015.dry_price)
   end
 
   test "乾燥調整集計" do
@@ -72,5 +95,17 @@ class DryingTest < ActiveSupport::TestCase
     drying.save!(validate: false)
 
     assert drying.update(water_content: 15.0)
+  end
+
+  private
+
+  def create_country_dryings(home, weights)
+    weights.each_with_index.map do |weight, index|
+      drying = Drying.create!(term: 2015, carried_on: Date.new(2015, 9, 1 + index), home: home,
+                              work_type_id: dryings(:drying1).work_type_id, drying_type_id: :country)
+      DryingMoth.create!(drying: drying, moth_count: 1, moth_no: index + 1, water_content: 14.5,
+                         moth_weight: 40, rice_weight: weight)
+      drying
+    end
   end
 end

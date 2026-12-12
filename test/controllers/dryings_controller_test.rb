@@ -5,6 +5,24 @@ class DryingsControllerTest < ActionDispatch::IntegrationTest
     login_as(users(:users1))
   end
 
+  # #1400 世帯別集計の金額は、搬入ごとに袋数を切り捨てた金額の合計と一致する
+  test "世帯別集計の乾籾出荷は搬入ごとに切り捨てた袋数で計算する" do
+    home = homes(:home5)
+    [31.5, 31.5].each_with_index do |weight, index|
+      drying = Drying.create!(term: 2015, carried_on: Date.new(2015, 9, 1 + index), home: home,
+                              work_type_id: dryings(:drying1).work_type_id, drying_type_id: :country)
+      DryingMoth.create!(drying: drying, moth_count: 1, moth_no: index + 1, water_content: 14.5,
+                         moth_weight: 40, rice_weight: weight)
+    end
+    systems(:s2015).update!(dry_price: 1000)
+
+    get drying_path(id: home.id)
+
+    assert_response :success
+    row = css_select("tr").find { |tr| tr.at_css("th")&.text == "乾籾出荷" && tr.css("td").size == 4 }
+    assert_equal(["63.0", "2.0", "1,000", "2,000"], row.css("td").map { |td| td.text.strip })
+  end
+
   test "乾燥一覧" do
     get dryings_path
     assert_response :success
