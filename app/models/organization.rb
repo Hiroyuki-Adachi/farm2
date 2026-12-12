@@ -68,7 +68,15 @@ class Organization < ApplicationRecord
   validates :line_channel_id, length: { maximum: 20 }, if: proc { |x| x.line_channel_id.present? }
   validates :print_job_timeout_minutes,
             numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 60 }
+
+  # #1380 作業種別の既定値(同じ組織の作業種別に限る)
+  WORK_KIND_ATTRIBUTES = [
+    :broccoli_work_kind_id, :rice_planting_id, :whole_crop_work_kind_id, :maintenance_id,
+    :cleaning_id, :harvesting_work_kind_id, :training_id
+  ].freeze
+
   validate :work_types_belong_to_organization
+  validate :work_kinds_belong_to_organization
 
   belongs_to :broccoli_work_type, class_name: "WorkType"
   belongs_to :broccoli_work_kind, class_name: "WorkKind"
@@ -139,6 +147,18 @@ class Organization < ApplicationRecord
       next if work_type_id.blank? || WorkType.for_organization(id).exists?(id: work_type_id)
 
       errors.add(attribute, "は同じ組織の作業分類を選択してください")
+    end
+  end
+
+  # #1380 作業種別の既定値は同じ組織の作業種別に限る
+  def work_kinds_belong_to_organization
+    WORK_KIND_ATTRIBUTES.each do |attribute|
+      next unless will_save_change_to_attribute?(attribute)
+
+      work_kind_id = self[attribute]
+      next if work_kind_id.blank? || WorkKind.for_organization(id).exists?(id: work_kind_id)
+
+      errors.add(attribute, "は同じ組織の作業種別を選択してください")
     end
   end
 end

@@ -21,13 +21,15 @@ class CalendarWorkKind < ApplicationRecord
   scope :for_organization, ->(organization) { joins(:user).merge(User.for_organization(organization)) }
   scope :usual, ->(user) { where(user_id: user) }
 
-  def self.regist(user, params)
+  def self.regist(user, params, organization)
     calendar_work_kinds = user.calendar_work_kinds
     work_kinds = []
     unless params[:work_kind_id]
       calendar_work_kinds.find_each(&:destroy)
       return
     end
+    # 他組織の作業種別は登録しない(#1380)
+    WorkKind.for_organization(organization).find(params[:work_kind_id])
     params[:work_kind_id].each do |work_kind_id|
       calendar_work_kind = calendar_work_kinds.find_by(work_kind_id: work_kind_id)
       work_kinds << work_kind_id.to_i

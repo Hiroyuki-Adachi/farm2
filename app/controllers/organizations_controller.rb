@@ -41,7 +41,7 @@ class OrganizationsController < ApplicationController
   end
 
   def set_masters
-    @work_kinds = WorkKind.usual
+    @work_kinds = WorkKind.for_organization(current_organization).usual
     @work_types = WorkType.for_organization(current_organization).usual
   end
 
