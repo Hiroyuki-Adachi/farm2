@@ -7,6 +7,13 @@ class DryingsHelperTest < ActionView::TestCase
     assert_equal BigDecimal("93290.4"), calc_amount(BigDecimal("2270.4"), 1234)
   end
 
+  test "Floatの重さでもBigDecimalで計算する" do
+    amount = calc_amount(2270.4, 1234)
+
+    assert_kind_of BigDecimal, amount
+    assert_equal BigDecimal("93290.4"), amount
+  end
+
   test "重さが無ければ0円" do
     assert_equal 0, calc_amount(nil, 1234)
   end
