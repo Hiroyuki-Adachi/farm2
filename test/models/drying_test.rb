@@ -49,6 +49,20 @@ class DryingTest < ActiveSupport::TestCase
     assert_equal BigDecimal("93290.4"), @drying1.amount(@system2015, @drying1.home_id)
   end
 
+  # #1400 袋数は搬入ごとに切り捨てる。世帯別集計もその袋数を合計し、一覧の金額の合計と一致させる
+  test "世帯別集計の袋数は搬入ごとに切り捨てて合計する" do
+    home = homes(:home5)
+    dryings = create_country_dryings(home, [31.5, 31.5])
+    @system2015.dry_price = 1000
+
+    bags = Drying.calc_total(dryings, home, @system2015)[3]
+
+    # 31.5kg / 30 = 1.05袋 => 1.0袋 が2件。合計重量(63kg => 2.1袋)からは切り捨てない
+    assert_equal BigDecimal("2.0"), bags[:country]
+    assert_equal(BigDecimal("2000"), dryings.sum { |drying| drying.amount(@system2015, home.id) })
+    assert_equal(dryings.sum { |drying| drying.amount(@system2015, home.id) }, bags[:country] * @system2015.dry_price)
+  end
+
   test "乾燥調整集計" do
     home = Home.find(@drying1.home_id)
     totals = Drying.calc_total(Drying.by_home(@drying1.term, home), home, @system2015)
@@ -81,5 +95,17 @@ class DryingTest < ActiveSupport::TestCase
     drying.save!(validate: false)
 
     assert drying.update(water_content: 15.0)
+  end
+
+  private
+
+  def create_country_dryings(home, weights)
+    weights.each_with_index.map do |weight, index|
+      drying = Drying.create!(term: 2015, carried_on: Date.new(2015, 9, 1 + index), home: home,
+                              work_type_id: dryings(:drying1).work_type_id, drying_type_id: :country)
+      DryingMoth.create!(drying: drying, moth_count: 1, moth_no: index + 1, water_content: 14.5,
+                         moth_weight: 40, rice_weight: weight)
+      drying
+    end
   end
 end

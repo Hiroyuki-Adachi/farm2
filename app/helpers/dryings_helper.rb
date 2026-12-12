@@ -17,17 +17,21 @@ module DryingsHelper
     format("%.2f", (waste_weight || 0) / ((rice_weight || 0) + (waste_weight || 0)) * 100)
   end
 
-  # 集計は 0.0 から足すため Float が渡ることがある。袋数の切り捨てが浮動小数の誤差でずれないよう BigDecimal で計算する
-  def calc_amount(weight, price)
-    ((weight || 0).to_d / Drying::KG_PER_BAG_RICE).floor(1) * price
+  # 袋数は搬入ごとに切り捨てて合計したもの(Drying.calc_total)を受け取る。金額は丸めない(#1400)
+  def calc_amount(bags, price)
+    (bags || 0).to_d * price
   end
 
   def calc_waste_amount(weight, price)
     (((weight || 0).to_d / Drying::KG_PER_BAG_WASTE).floor(1) * price).round(-2)
   end
 
-  def format_amount(weight, price)
-    number_to_currency(calc_amount(weight, price), { precision: 0, unit: "" })
+  def format_amount(bags, price)
+    number_to_currency(calc_amount(bags, price), { precision: 0, unit: "" })
+  end
+
+  def format_bags(bags)
+    format("%.1f", bags || 0)
   end
 
   def format_waste_amount(weight, price)
