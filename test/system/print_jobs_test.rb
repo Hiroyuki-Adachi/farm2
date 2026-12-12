@@ -114,17 +114,10 @@ class PrintJobsTest < ApplicationSystemTestCase
               "-o sides=two-sided-long-edge /var/lib/farm2-printer-agent/job-eq7b1a5s.pdf"
     failed = PrintJob.create!(organization_id: 1, print_template: @template, requested_by: @user, copies: 1,
                               status: :failed, error_message: message)
-    short = PrintJob.create!(organization_id: 1, print_template: @template, requested_by: @user, copies: 1,
-                             status: :failed, error_message: "用紙切れ")
 
     login
     visit print_jobs_path
     assert_selector "h1", text: "印刷指示一覧"
-
-    within("#print_job_#{short.id}") do
-      assert_text "用紙切れ"
-      assert_no_selector "details"
-    end
 
     within("#print_job_#{failed.id}") do
       assert_selector "summary", text: message.truncate(PrintJobDecorator::ERROR_SUMMARY_LENGTH)
@@ -140,6 +133,24 @@ class PrintJobsTest < ApplicationSystemTestCase
       find("summary").click
       assert_text "job-eq7b1a5s.pdf"
     end
+  end
+
+  test "PCの印刷指示一覧で短いエラー内容はそのまま表示し、空白のない語も折り返せる" do
+    short = PrintJob.create!(organization_id: 1, print_template: @template, requested_by: @user, copies: 1,
+                             status: :failed, error_message: "用紙切れ")
+
+    login
+    visit print_jobs_path
+    assert_selector "h1", text: "印刷指示一覧"
+
+    within("#print_job_#{short.id}") do
+      assert_text "用紙切れ"
+      assert_no_selector "details"
+    end
+    # 短いエラーでも、空白のない長い語(ファイル名など)は折り返す
+    assert_equal "break-word", page.evaluate_script(
+      "getComputedStyle(document.querySelector('#print_job_#{short.id} td.print-job-error')).wordBreak"
+    )
   end
 
   private

@@ -24,7 +24,7 @@
         <td class="text-nowrap"><%= print_job.requested_by_name %></td>
         <td class="text-nowrap"><%= print_job.print_template.title %></td>
         <td class="text-end"><%= print_job.copies %></td>
-        <td class="print-job-error">
+        <td class="print-job-error text-break">
           <% if print_job.error_truncated? %>
             <%# #1405 長いエラー内容は省略して表示し、開くと全文を表示する %>
             <details>
