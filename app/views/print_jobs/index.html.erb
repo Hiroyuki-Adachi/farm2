@@ -4,7 +4,7 @@
     「要確認」の印刷指示が<%= @unknown_count %>件あります。印刷の結果が分からないため、プリンターで印刷されたかを確認してください(自動では印刷し直しません)。
   </div>
 <% end %>
-<table class="table table-sm">
+<table class="table table-sm" id="print_jobs_table">
   <thead>
     <tr>
       <th>指示日時</th>
@@ -19,13 +19,23 @@
   <tbody>
     <% print_jobs.each do |print_job| %>
       <tr id="print_job_<%= print_job.id %>" class="<%= "table-warning" if print_job.status_unknown? %>">
-        <td><%= print_job.requested_at %></td>
-        <td><%= print_job.status_badge %></td>
-        <td><%= print_job.requested_by_name %></td>
-        <td><%= print_job.print_template.title %></td>
+        <td class="text-nowrap"><%= print_job.requested_at %></td>
+        <td class="text-nowrap"><%= print_job.status_badge %></td>
+        <td class="text-nowrap"><%= print_job.requested_by_name %></td>
+        <td class="text-nowrap"><%= print_job.print_template.title %></td>
         <td class="text-end"><%= print_job.copies %></td>
-        <td class="text-break"><%= print_job.error_message %></td>
-        <td>
+        <td class="print-job-error">
+          <% if print_job.error_truncated? %>
+            <%# #1405 長いエラー内容は省略して表示し、開くと全文を表示する %>
+            <details>
+              <summary title="<%= print_job.error_message %>"><%= print_job.error_summary %></summary>
+              <div class="text-break small mt-1"><%= print_job.error_message %></div>
+            </details>
+          <% else %>
+            <%= print_job.error_message %>
+          <% end %>
+        </td>
+        <td class="text-nowrap">
           <% if print_job.status_waiting? %>
             <%= button_to '取消', cancel_print_job_path(print_job, page: params[:page]), method: :patch,
                   form: {data: {turbo_confirm: "この印刷指示を取り消してもよろしいですか?"}}, class: "btn btn-danger btn-sm" %>
