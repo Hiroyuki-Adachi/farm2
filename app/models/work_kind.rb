@@ -79,8 +79,7 @@ class WorkKind < ApplicationRecord
   scope :gaps, -> { kept.where.not(broccoli_mark: [nil, ""]).group(:broccoli_mark).order(:broccoli_mark).select("broccoli_mark, MAX(name) AS name") }
 
   attr_writer :price
-  # 単価の表示・保存に使う年度と組織
-  # 作業種別の所属組織とは別に持つ(#1273 Phase2までは他組織からも編集できるため)
+  # 単価の表示・保存に使う年度と組織(保守画面ではログイン中の組織。#1380 以降は作業種別の組織と同じ)
   attr_accessor :term, :price_organization_id
 
   def term_price(term, organization_id:)

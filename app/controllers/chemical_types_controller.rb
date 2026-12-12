@@ -48,7 +48,7 @@ class ChemicalTypesController < ApplicationController
   end
 
   def set_work_kinds
-    @work_kinds = WorkKind.usual
+    @work_kinds = WorkKind.for_organization(current_organization).usual
   end
 
   def chemical_type_params
@@ -56,6 +56,9 @@ class ChemicalTypesController < ApplicationController
   end
 
   def update_work_kinds
-    @chemical_type.work_kinds = params[:work_kinds] ? WorkKind.find(params[:work_kinds]) : []
+    # 種別は組織共通のマスタのため、他組織の作業種別との関連は残す(#1380)
+    organization_work_kinds = WorkKind.for_organization(current_organization)
+    selected = params[:work_kinds] ? organization_work_kinds.find(params[:work_kinds]) : []
+    @chemical_type.work_kinds = @chemical_type.work_kinds.where.not(organization_id: current_organization.id) + selected
   end
 end
