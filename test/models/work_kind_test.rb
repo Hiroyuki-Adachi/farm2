@@ -14,10 +14,16 @@
 #  created_at                       :datetime
 #  updated_at                       :datetime
 #  cost_type_id(原価種別)           :integer
+#  organization_id(組織)            :bigint
 #
 # Indexes
 #
 #  index_work_kinds_on_deleted_at  (deleted_at)
+#  work_kinds_2nd                  (organization_id,id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (organization_id => organizations.id)
 #
 
 require 'test_helper'

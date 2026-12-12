@@ -14,10 +14,16 @@
 #  created_at                       :datetime
 #  updated_at                       :datetime
 #  cost_type_id(原価種別)           :integer
+#  organization_id(組織)            :bigint
 #
 # Indexes
 #
 #  index_work_kinds_on_deleted_at  (deleted_at)
+#  work_kinds_2nd                  (organization_id,id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (organization_id => organizations.id)
 #
 
 class WorkKind < ApplicationRecord
@@ -28,6 +34,7 @@ class WorkKind < ApplicationRecord
   before_validation :clear_aggregation_flag_unless_landable
   after_save :save_price
 
+  belongs_to :organization, optional: true
   belongs_to :cost_type
 
   has_many :machine_kinds, dependent: :destroy
@@ -51,6 +58,10 @@ class WorkKind < ApplicationRecord
   validates :price, numericality: true, if: proc { |x| x.price.present? && @term.present? }
   validates :display_order, numericality: { only_integer: true }, if: proc { |x| x.display_order.present? }
 
+  scope :for_organization, lambda { |organization|
+    organization_id = organization.is_a?(Organization) ? organization.id : organization
+    where(organization_id: organization_id)
+  }
   scope :with_deleted, -> { with_discarded }
   scope :only_deleted, -> { with_discarded.discarded }
 
@@ -68,7 +79,9 @@ class WorkKind < ApplicationRecord
   scope :gaps, -> { kept.where.not(broccoli_mark: [nil, ""]).group(:broccoli_mark).order(:broccoli_mark).select("broccoli_mark, MAX(name) AS name") }
 
   attr_writer :price
-  attr_accessor :term, :organization_id
+  # 単価の表示・保存に使う年度と組織
+  # 作業種別の所属組織とは別に持つ(#1273 Phase2までは他組織からも編集できるため)
+  attr_accessor :term, :price_organization_id
 
   def term_price(term, organization_id:)
     @term_prices ||= {}
@@ -76,7 +89,7 @@ class WorkKind < ApplicationRecord
   end
 
   def price
-    term_price(@term, organization_id: organization_id)
+    term_price(@term, organization_id: price_organization_id)
   end
 
   def self.find_other

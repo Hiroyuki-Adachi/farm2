@@ -2,6 +2,7 @@ require "application_system_test_case"
 
 class OrganizationLineChannelsTest < ApplicationSystemTestCase
   setup do
+    block_google_maps
     @user = users(:users1)
     @organization = organizations(:org)
   end
@@ -10,6 +11,7 @@ class OrganizationLineChannelsTest < ApplicationSystemTestCase
     login
 
     visit edit_organization_path(@organization)
+    click_button "連携"
     assert_no_selector "#clear_line_channel"
     fill_in "organization_line_channel_id", with: "1234567890"
     fill_in "organization_line_channel_access_token", with: "token"
@@ -23,6 +25,7 @@ class OrganizationLineChannelsTest < ApplicationSystemTestCase
     assert_equal "secret", @organization.line_channel_secret
 
     visit edit_organization_path(@organization)
+    click_button "連携"
     assert_field "organization_line_channel_id", with: "1234567890"
     assert_field "organization_line_channel_access_token", with: "", placeholder: "設定済み(変更時のみ入力)"
     check "clear_line_channel"

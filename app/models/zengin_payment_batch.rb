@@ -51,10 +51,21 @@ class ZenginPaymentBatch < ApplicationRecord
   validates :consignor_name, length: { maximum: 40 }
   validates :bank_code, length: { maximum: 4 }
   validates :branch_code, length: { maximum: 3 }
-  IMPORTED_PAYMENT_CSV_BASE_HEADERS = ["会計ID", "世帯名"].freeze
-  IMPORTED_PAYMENT_CSV_OPTIONAL_HEADERS = ["備考"].freeze
+  IMPORTED_PAYMENT_CSV_BASE_HEADERS = ["会計ID"].freeze
+  IMPORTED_PAYMENT_CSV_HOME_NAME_HEADER = "世帯名".freeze
+  IMPORTED_PAYMENT_CSV_NOTE_HEADER = "備考".freeze
+  IMPORTED_PAYMENT_CSV_OPTIONAL_HEADERS = [
+    IMPORTED_PAYMENT_CSV_HOME_NAME_HEADER,
+    IMPORTED_PAYMENT_CSV_NOTE_HEADER
+  ].freeze
   IMPORTED_PAYMENT_CSV_SAMPLE_HEADERS = ["農地管理料", "小作地管理料"].freeze
-  IMPORTED_PAYMENT_CSV_HEADERS = [*IMPORTED_PAYMENT_CSV_BASE_HEADERS, *IMPORTED_PAYMENT_CSV_SAMPLE_HEADERS, *IMPORTED_PAYMENT_CSV_OPTIONAL_HEADERS].freeze
+  # ひな形CSVの列順: 会計ID, 世帯名, 取込項目サンプル, 備考
+  IMPORTED_PAYMENT_CSV_HEADERS = [
+    *IMPORTED_PAYMENT_CSV_BASE_HEADERS,
+    IMPORTED_PAYMENT_CSV_HOME_NAME_HEADER,
+    *IMPORTED_PAYMENT_CSV_SAMPLE_HEADERS,
+    IMPORTED_PAYMENT_CSV_NOTE_HEADER
+  ].freeze
   ZENGIN_RECORD_BYTES = 120
   ZENGIN_ROW_SEPARATOR = "\r\n".encode("Windows-31J").freeze
 
@@ -101,7 +112,7 @@ class ZenginPaymentBatch < ApplicationRecord
     CSV.generate(row_sep: "\r\n") do |csv|
       csv << IMPORTED_PAYMENT_CSV_HEADERS
       homes.each do |home|
-        csv << [home.finance_order, home.name, nil, nil, nil]
+        csv << [home.finance_order, home.name, *Array.new(IMPORTED_PAYMENT_CSV_SAMPLE_HEADERS.size), nil]
       end
     end
   end
@@ -491,12 +502,13 @@ end
   def replace_imported_land_fee_details!(totals_by_finance_order, homes_by_finance_order, item_headers)
     payment_type_value = ZenginPaymentDetail.payment_types.fetch("other")
     payments = zengin_payments.includes(:zengin_payment_details).to_a
+    # 今回のCSVと同じ列名の取込明細のみ置き換え、別の列名の取込明細は残す
     target_payments = payments.select do |payment|
-      payment.zengin_payment_details.any? { |detail| detail.source_kind_imported? }
+      payment.zengin_payment_details.any? { |detail| detail.source_kind_imported? && item_headers.include?(detail.source_label) }
     end
 
     target_payments.each do |payment|
-      payment.zengin_payment_details.where(source_kind: :imported).destroy_all
+      payment.zengin_payment_details.where(source_kind: :imported, source_label: item_headers).destroy_all
     end
 
     totals_by_finance_order.each do |finance_order, totals|

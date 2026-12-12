@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll farm2 print jobs after boot and between runs
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+Unit=farm2-printer-agent.service
+
+[Install]
+WantedBy=timers.target

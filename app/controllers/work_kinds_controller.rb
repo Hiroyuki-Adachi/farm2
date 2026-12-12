@@ -12,13 +12,16 @@ class WorkKindsController < ApplicationController
   end
 
   def new
-    @work_kind = WorkKind.new(price: current_system.default_price)
+    # 単価は年度と組織から求める(未登録なら組織の年度の既定単価)
+    @work_kind = WorkKind.for_organization(current_organization).new(
+      term: current_term, price_organization_id: current_organization.id
+    )
   end
 
   def edit; end
 
   def create
-    @work_kind = WorkKind.new(work_kind_params)
+    @work_kind = WorkKind.for_organization(current_organization).new(work_kind_params)
     if save_with_others { @work_kind.save }
       redirect_to work_kinds_path
     else
@@ -44,7 +47,7 @@ class WorkKindsController < ApplicationController
   def set_work_kind
     @work_kind = WorkKind.find(params[:id])
     @work_kind.term = current_term
-    @work_kind.organization_id = current_organization.id
+    @work_kind.price_organization_id = current_organization.id
   end
 
   def work_kind_params
@@ -61,7 +64,7 @@ class WorkKindsController < ApplicationController
       ])
     permitted[:land_flag] = false unless permitted.key?(:land_flag)
     permitted[:aggregation_flag] = false unless permitted.key?(:aggregation_flag)
-    permitted.merge(term: current_term, organization_id: current_organization.id)
+    permitted.merge(term: current_term, price_organization_id: current_organization.id)
   end
 
   def set_others
@@ -70,12 +73,15 @@ class WorkKindsController < ApplicationController
     @chemical_types = ChemicalType.order(:display_order, :id)
   end
 
-  # 関連の更新に失敗した場合(他組織のカテゴリ指定など)は作業種別の保存も取り消す
+  # 関連の更新に失敗した場合(作業種別と組織が異なるカテゴリの指定など)は作業種別の保存も取り消す
   def save_with_others
     WorkKind.transaction do
       saved = yield
       update_others if saved
       saved
+    rescue ActiveRecord::RecordInvalid => e
+      e.record.errors.full_messages.each { |message| @work_kind.errors.add(:base, message) }
+      raise ActiveRecord::Rollback
     end
   end
 
@@ -89,7 +95,7 @@ class WorkKindsController < ApplicationController
     WorkCategory.for_organization(current_organization)
   end
 
-  # 作業種別は組織共通のため(#1273で対応)、他組織のカテゴリとの対応は残す
+  # 保守画面は他組織の作業種別も編集できるため(#1273 Phase2で絞り込む)、作業種別の組織のカテゴリとの対応は残す
   def selected_categories
     selected = params[:work_categories] ? organization_categories.find(params[:work_categories]) : []
     @work_kind.categories.where.not(organization_id: current_organization.id) + selected

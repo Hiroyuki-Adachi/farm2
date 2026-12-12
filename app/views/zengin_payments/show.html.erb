@@ -51,7 +51,7 @@
     </div>
   <% end %>
 
-  <%= form_with url: land_fee_import_fix_zengin_payment_path(@fix), method: :post, html: {multipart: true}, data: {turbo_confirm: "CSVを取り込みます。既存のCSV取込分は削除して入れ直します。よろしいですか？"}, class: "mb-3" do |f| %>
+  <%= form_with url: land_fee_import_fix_zengin_payment_path(@fix), method: :post, html: {multipart: true}, data: {turbo_confirm: "CSVを取り込みます。同じ列名の既存取込分は削除して入れ直します。よろしいですか？"}, class: "mb-3" do |f| %>
     <div class="row g-2 align-items-center">
       <div class="col-auto">
         <%= f.file_field :land_fee_file, accept: ".csv,text/csv", required: true, class: "form-control" %>
@@ -79,9 +79,23 @@
   <% other_payment_column = ["other", "その他"] %>
   <% payments = @batch.zengin_payments.select { |payment| payment.worker.home.member_flag? }.sort_by { |payment| [payment.worker.home.finance_order || 9999, payment.worker.home.id, payment.worker.display_order || 9999, payment.worker.id] } %>
   <% imported_labels = payments.flat_map { |payment| payment.zengin_payment_details.select(&:source_kind_imported?).map(&:source_label) }.compact.uniq %>
-  <% payment_totals = Hash.new(0) %>
-  <% imported_totals = Hash.new(0) %>
-  <% grand_total = 0 %>
+  <% columns = [
+    *payment_columns.map { |payment_type, label| {key: [:generated, payment_type], label: label} },
+    *imported_labels.map { |label| {key: [:imported, label], label: label} },
+    {key: [:generated, other_payment_column.first], label: other_payment_column.last}
+  ] %>
+  <% rows = payments.map do |payment| %>
+    <% amounts = Hash.new(0) %>
+    <% payment.zengin_payment_details.each do |detail| %>
+      <% key = detail.source_kind_imported? ? [:imported, detail.source_label] : [:generated, detail.payment_type] %>
+      <% amounts[key] += detail.amount.to_i %>
+    <% end %>
+    <% {payment: payment, amounts: amounts} %>
+  <% end %>
+  <%# 全行0円の列は表示しない %>
+  <% columns = columns.select { |column| rows.any? { |row| row[:amounts][column[:key]] != 0 } } %>
+  <% column_totals = columns.to_h { |column| [column[:key], rows.sum { |row| row[:amounts][column[:key]] }] } %>
+  <% grand_total = payments.sum { |payment| payment.amount.to_i } %>
 
   <table class="table table-sm">
     <thead>
@@ -89,38 +103,24 @@
         <th>会計ID</th>
         <th>世帯</th>
         <th>支払先</th>
-        <% payment_columns.each do |_payment_type, label| %>
-          <th class="numeric"><%= label %></th>
+        <% columns.each do |column| %>
+          <th class="numeric"><%= column[:label] %></th>
         <% end %>
-        <% imported_labels.each do |label| %>
-          <th class="numeric"><%= label %></th>
-        <% end %>
-        <th class="numeric"><%= other_payment_column.last %></th>
         <th class="numeric">合計</th>
       </tr>
     </thead>
     <tbody>
-      <% payments.each do |payment| %>
-        <% details = payment.zengin_payment_details.group_by(&:payment_type) %>
+      <% rows.each do |row| %>
+        <% payment = row[:payment] %>
         <% row_total = payment.amount.to_i %>
-        <% grand_total += row_total %>
         <tr class="<%= 'table-warning' if payment.account_incomplete? %>">
           <td><%= payment.worker.home.finance_order %></td>
           <td><%= payment.worker.home.name %></td>
           <td><%= payment.worker.name %></td>
-          <% payment_columns.each do |payment_type, _label| %>
-            <% amount = details.fetch(payment_type, []).reject(&:source_kind_imported?).sum(&:amount).to_i %>
-            <% payment_totals[payment_type] += amount %>
+          <% columns.each do |column| %>
+            <% amount = row[:amounts][column[:key]] %>
             <td class="numeric <%= 'text-danger' if amount.negative? %>"><%= number_with_delimiter(amount) %></td>
           <% end %>
-          <% imported_labels.each do |label| %>
-            <% amount = payment.zengin_payment_details.select { |detail| detail.source_kind_imported? && detail.source_label == label }.sum(&:amount).to_i %>
-            <% imported_totals[label] += amount %>
-            <td class="numeric <%= 'text-danger' if amount.negative? %>"><%= number_with_delimiter(amount) %></td>
-          <% end %>
-          <% other_amount = details.fetch(other_payment_column.first, []).reject(&:source_kind_imported?).sum(&:amount).to_i %>
-          <% payment_totals[other_payment_column.first] += other_amount %>
-          <td class="numeric <%= 'text-danger' if other_amount.negative? %>"><%= number_with_delimiter(other_amount) %></td>
           <td class="numeric <%= 'text-danger' if row_total.negative? %>"><%= number_with_delimiter(row_total) %></td>
         </tr>
       <% end %>
@@ -128,16 +128,10 @@
     <tfoot>
       <tr>
         <th colspan="3">合計</th>
-        <% payment_columns.each do |payment_type, _label| %>
-          <% total_amount = payment_totals[payment_type] %>
+        <% columns.each do |column| %>
+          <% total_amount = column_totals[column[:key]] %>
           <th class="numeric <%= 'text-danger' if total_amount.negative? %>"><%= number_with_delimiter(total_amount) %></th>
         <% end %>
-        <% imported_labels.each do |label| %>
-          <% total_amount = imported_totals[label] %>
-          <th class="numeric <%= 'text-danger' if total_amount.negative? %>"><%= number_with_delimiter(total_amount) %></th>
-        <% end %>
-        <% other_total_amount = payment_totals[other_payment_column.first] %>
-        <th class="numeric <%= 'text-danger' if other_total_amount.negative? %>"><%= number_with_delimiter(other_total_amount) %></th>
         <th class="numeric <%= 'text-danger' if grand_total.negative? %>"><%= number_with_delimiter(grand_total) %></th>
       </tr>
     </tfoot>

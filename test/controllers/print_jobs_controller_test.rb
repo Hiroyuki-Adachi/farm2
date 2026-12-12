@@ -63,4 +63,30 @@ class PrintJobsControllerTest < ActionDispatch::IntegrationTest
     assert_response :service_unavailable
     assert @job.reload.status_waiting?
   end
+
+  test "要確認の印刷指示は行を強調し、件数を表示する" do
+    @job.update!(status: :unknown, claim_token: "a" * 64, claimed_at: 1.hour.ago, finished_at: Time.current)
+
+    get print_jobs_path
+
+    assert_select "#unknown_print_jobs", text: /「要確認」の印刷指示が1件あります/
+    assert_select "tr#print_job_#{@job.id}.table-warning .badge", text: "要確認"
+    assert_select "tr#print_job_#{print_jobs(:print_job_submitted).id}.table-warning", count: 0
+  end
+
+  test "一覧を開くとタイムアウトした処理中の指示を要確認にする" do
+    organizations(:org).update!(print_job_timeout_minutes: 10)
+    @job.update!(status: :claimed, claim_token: "a" * 64, claimed_at: 11.minutes.ago)
+
+    get print_jobs_path
+
+    assert_predicate @job.reload, :status_unknown?
+    assert_select "tr#print_job_#{@job.id}.table-warning"
+  end
+
+  test "要確認の印刷指示がなければ件数を表示しない" do
+    get print_jobs_path
+
+    assert_select "#unknown_print_jobs", count: 0
+  end
 end

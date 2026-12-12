@@ -14,13 +14,20 @@
 #  created_at                       :datetime
 #  updated_at                       :datetime
 #  cost_type_id(原価種別)           :integer
+#  organization_id(組織)            :bigint
 #
 # Indexes
 #
 #  index_work_kinds_on_deleted_at  (deleted_at)
+#  work_kinds_2nd                  (organization_id,id) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (organization_id => organizations.id)
 #
 
 work_kind_taue:
+  organization_id: 1
   id: '1'
   name: "田植"
   phonetic: 'たうえ'
@@ -33,6 +40,7 @@ work_kind_taue:
 
 
 work_kind_shirokaki:
+  organization_id: 1
   id: '2'
   name: "代掻"
   phonetic: 'しろかき'
@@ -45,6 +53,7 @@ work_kind_shirokaki:
 
 
 work_kinds2:
+  organization_id: 1
   id: '3'
   name: "荒耕"
   phonetic: 'あらうち'
@@ -57,6 +66,7 @@ work_kinds2:
 
 
 work_kinds3:
+  organization_id: 1
   id: '4'
   name: "稲刈り"
   phonetic: 'いねかり'
@@ -69,6 +79,7 @@ work_kinds3:
 
 
 work_kinds4:
+  organization_id: 1
   id: '5'
   name: "役員会"
   phonetic: 'やくいんかい'
@@ -81,6 +92,7 @@ work_kinds4:
 
 
 work_kinds5:
+  organization_id: 1
   id: '6'
   name: "追肥"
   phonetic: 'ついひ'
@@ -93,6 +105,7 @@ work_kinds5:
 
 
 work_kinds6:
+  organization_id: 1
   id: '7'
   name: "鶏ふん運搬"
   phonetic: 'けいふんうんぱん'
@@ -105,6 +118,7 @@ work_kinds6:
 
 
 work_kinds7:
+  organization_id: 1
   id: '8'
   name: "改良剤散布"
   phonetic: 'かいりょうざいさんぷ'
@@ -117,6 +131,7 @@ work_kinds7:
 
 
 work_kinds8:
+  organization_id: 1
   id: '9'
   name: "鶏ふん振り"
   phonetic: 'けいふんふり'
@@ -129,6 +144,7 @@ work_kinds8:
 
 
 work_kinds9:
+  organization_id: 1
   id: '10'
   name: "草刈"
   phonetic: 'くさかり'
@@ -141,6 +157,7 @@ work_kinds9:
 
 
 work_kinds10:
+  organization_id: 1
   id: '11'
   name: "保守"
   phonetic: 'ほしゅ'
@@ -153,6 +170,7 @@ work_kinds10:
 
 
 work_kinds11:
+  organization_id: 1
   id: '12'
   name: PC
   phonetic: 'PC'
@@ -165,6 +183,7 @@ work_kinds11:
 
 
 work_kinds12:
+  organization_id: 1
   id: '13'
   name: "直播"
   phonetic: 'ちょくはん'
@@ -177,6 +196,7 @@ work_kinds12:
 
 
 work_kinds13:
+  organization_id: 1
   id: '14'
   name: "麦刈り"
   phonetic: 'むぎかり'
@@ -189,6 +209,7 @@ work_kinds13:
 
 
 work_kinds14:
+  organization_id: 1
   id: '15'
   name: WCS
   phonetic: 'WCS'
@@ -201,6 +222,7 @@ work_kinds14:
 
 
 work_kinds15:
+  organization_id: 1
   id: '16'
   name: "除草剤散布"
   phonetic: 'じょそうざいさんぷ'
@@ -213,6 +235,7 @@ work_kinds15:
 
 
 work_kinds16:
+  organization_id: 1
   id: '17'
   name: "溝掘り"
   phonetic: 'みぞほり'
@@ -225,6 +248,7 @@ work_kinds16:
 
 
 work_kinds17:
+  organization_id: 1
   id: '18'
   name: "稲わら"
   phonetic: 'いなわら'
@@ -237,6 +261,7 @@ work_kinds17:
 
 
 work_kinds18:
+  organization_id: 1
   id: '19'
   name: "議事録作成"
   phonetic: 'ぎじろくさくせい'
@@ -249,6 +274,7 @@ work_kinds18:
 
 
 work_kinds19:
+  organization_id: 1
   id: '20'
   name: "畦塗"
   phonetic: 'あぜぬり'
@@ -261,6 +287,7 @@ work_kinds19:
 
 
 work_kinds20:
+  organization_id: 1
   id: '21'
   name: "格納庫掃除"
   phonetic: 'かくのうこそうじ'
@@ -273,6 +300,7 @@ work_kinds20:
 
 
 work_kinds21:
+  organization_id: 1
   id: '22'
   name: "改良剤散布"
   phonetic: 'かいりょうざいさんぷ'
@@ -285,6 +313,7 @@ work_kinds21:
 
 
 work_kinds22:
+  organization_id: 1
   id: '23'
   name: "堆肥散布"
   phonetic: 'たいひさんぷ'
@@ -297,6 +326,7 @@ work_kinds22:
 
 
 work_kinds23:
+  organization_id: 1
   id: '24'
   name: "理事会"
   phonetic: 'りじかい'
@@ -309,6 +339,7 @@ work_kinds23:
 
 
 work_kinds24:
+  organization_id: 1
   id: '25'
   name: "役員会"
   phonetic: 'やくいんかい'
@@ -321,6 +352,7 @@ work_kinds24:
 
 
 work_kinds25:
+  organization_id: 1
   id: '26'
   name: "議事録作成"
   phonetic: 'ぎじろくさくせい'
@@ -333,6 +365,7 @@ work_kinds25:
 
 
 work_kinds26:
+  organization_id: 1
   id: '27'
   name: "勉強会"
   phonetic: "べんきょうかい"
@@ -345,6 +378,7 @@ work_kinds26:
 
 
 work_kinds27:
+  organization_id: 1
   id: '28'
   name: "種籾分配"
   phonetic: 'たねもみぶんぱい'
@@ -357,6 +391,7 @@ work_kinds27:
 
 
 work_kinds28:
+  organization_id: 1
   id: '29'
   name: "請求書作成"
   phonetic: 'せいきゅうしょさくせい'
@@ -369,6 +404,7 @@ work_kinds28:
 
 
 work_kinds29:
+  organization_id: 1
   id: '30'
   name: "その他"
   phonetic: 'そのた'
@@ -381,6 +417,7 @@ work_kinds29:
 
 
 work_kinds30:
+  organization_id: 1
   id: '31'
   name: "地ならし"
   phonetic: 'じならし'
@@ -393,6 +430,7 @@ work_kinds30:
 
 
 work_kinds31:
+  organization_id: 1
   id: '32'
   name: "支払明細書作成"
   phonetic: 'しはらいめいさいしょさくせい'
@@ -405,6 +443,7 @@ work_kinds31:
 
 
 work_kinds32:
+  organization_id: 1
   id: '33'
   name: "出荷"
   phonetic: 'しゅっか'
@@ -416,6 +455,7 @@ work_kinds32:
 
 
 work_kinds33:
+  organization_id: 1
   id: '34'
   name: "野菜"
   phonetic: 'やさい'
@@ -428,6 +468,7 @@ work_kinds33:
 
 
 work_kinds34:
+  organization_id: 1
   id: '35'
   name: "野菜"
   phonetic: 'やさい'
@@ -440,6 +481,7 @@ work_kinds34:
 
 
 work_kinds35:
+  organization_id: 1
   id: '36'
   name: "監査会"
   phonetic: 'かんさかい'
@@ -452,6 +494,7 @@ work_kinds35:
 
 
 work_kinds36:
+  organization_id: 1
   id: '37'
   name: "米検査（みずほ倉庫）"
   phonetic: 'こめけんさ'
@@ -464,6 +507,7 @@ work_kinds36:
 
 
 work_kinds37:
+  organization_id: 1
   id: '38'
   name: "収支内訳書作成"
   phonetic: 'しゅうしうちわけしょさくせい'
@@ -476,6 +520,7 @@ work_kinds37:
 
 
 work_kinds38:
+  organization_id: 1
   id: '39'
   name: "その他"
   phonetic: 'そのた'
@@ -487,6 +532,7 @@ work_kinds38:
   deleted_at: 
 
 work_kind_every_term:
+  organization_id: 1
   name: "年度ごと作業単価"
   phonetic: 'さぎょうたんか'
   display_order: 100
@@ -497,6 +543,7 @@ work_kind_every_term:
   deleted_at: 
 
 work_kind_first_term:
+  organization_id: 1
   name: "初年度のみ作業単価"
   phonetic: 'さぎょうたんか'
   display_order: 101
@@ -507,6 +554,7 @@ work_kind_first_term:
   deleted_at: 
 
 work_kind_broccoli:
+  organization_id: 1
   name: "収穫"
   phonetic: 'しゅうかく'
   display_order: 10
