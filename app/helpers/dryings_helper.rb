@@ -18,7 +18,7 @@ module DryingsHelper
   end
 
   def calc_amount(weight, price)
-    (((weight || 0) / Drying::KG_PER_BAG_RICE).floor(1) * price).round(-2)
+    ((weight || 0) / Drying::KG_PER_BAG_RICE).floor(1) * price
   end
 
   def calc_waste_amount(weight, price)

@@ -110,8 +110,9 @@ class Drying < ApplicationRecord
     self? ? system.dry_adjust_price : system.dry_price
   end
 
+  # 袋数を小数1位で切り捨ててから単価を掛ける。金額は丸めない。
   def amount(system, home_id)
-    (harvest_weight(system) / KG_PER_BAG_RICE * price(system, home_id)).floor(-1)
+    (harvest_weight(system) / KG_PER_BAG_RICE).floor(1) * price(system, home_id)
   end
 
   def waste_price(sys, home_id)
