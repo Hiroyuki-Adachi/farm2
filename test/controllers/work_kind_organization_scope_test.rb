@@ -84,7 +84,7 @@ class WorkKindOrganizationScopeTest < ActionDispatch::IntegrationTest
 
   test "原価種別は自組織の作業種別だけ選べて、他組織の作業種別の原価種別は変えない" do
     cost_type = cost_types(:cost_types1)
-    other_cost_type = CostType.where.not(id: cost_type.id).first
+    other_cost_type = CostType.create!(name: "別の原価種別", phonetic: "べつのげんか", display_order: 99)
     @own.update!(cost_type: other_cost_type)
 
     get cost_types_path
