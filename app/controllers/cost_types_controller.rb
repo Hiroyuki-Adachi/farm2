@@ -49,9 +49,9 @@ class CostTypesController < ApplicationController
 
   def cost_type_params
     permitted = params.expect(cost_type: [:name, :phonetic, :display_order, { work_kind_ids: [] }])
-    return permitted unless permitted.key?(:work_kind_ids)
-
-    selected_ids = organization_work_kinds.find(permitted[:work_kind_ids].compact_blank).map(&:id)
+    # チェックを全て外すと work_kind_ids は送信されない。CostType#save_work_kinds は保存のたびに
+    # 全ての関連を外して work_kind_ids だけを付け直すため、未送信でも自組織の選択なしとして他組織の関連を渡す
+    selected_ids = organization_work_kinds.find(Array(permitted[:work_kind_ids]).compact_blank).map(&:id)
     permitted.merge(work_kind_ids: other_organization_work_kind_ids + selected_ids)
   end
 

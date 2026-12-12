@@ -126,6 +126,20 @@ class WorkKindOrganizationScopeTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "原価種別の対応作業を全て外しても、他組織の作業種別の原価種別は変えない" do
+    cost_type = cost_types(:cost_types1)
+    @own.update!(cost_type: cost_type)
+    @other.update!(cost_type: cost_type)
+
+    # チェックを全て外したフォームは work_kind_ids を送信しない
+    patch cost_type_path(cost_type), params: {
+      cost_type: { name: cost_type.name, phonetic: cost_type.phonetic, display_order: cost_type.display_order }
+    }
+    assert_redirected_to cost_types_path
+    assert_nil @own.reload.cost_type_id
+    assert_equal cost_type, @other.reload.cost_type
+  end
+
   test "組織設定の作業種別の選択肢に他組織の作業種別を表示せず、登録もできない" do
     organization = organizations(:org)
 
