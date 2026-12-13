@@ -140,7 +140,7 @@ class Organization < ApplicationRecord
   private
 
   def work_types_belong_to_organization
-    [:broccoli_work_type_id, :contract_work_type_id].each do |attribute|
+    [:broccoli_work_type_id, :contract_work_type_id, :straw_id].each do |attribute|
       next unless will_save_change_to_attribute?(attribute)
 
       work_type_id = self[attribute]
