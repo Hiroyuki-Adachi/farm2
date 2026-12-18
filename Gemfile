@@ -132,7 +132,8 @@ group :test do
   # capybara helps you test web applications by simulating how a real user would interact with your app.
   gem 'capybara'
   # cuprite is a Capybara driver for headless Chrome/Chromium
-  gem 'cuprite'
+  # 1.0 は system test のセッションリセット後に KeyError が発生するため固定 (#1416)
+  gem 'cuprite', '0.21'
   # minitest
   gem 'minitest'
   # minitest is a complete suite of testing facilities supporting TDD, BDD, mocking, and benchmarking.
