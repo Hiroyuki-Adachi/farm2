@@ -36,6 +36,7 @@ class BankBranchLookupTest < ApplicationSystemTestCase
     login
 
     visit edit_organization_path(organizations(:org))
+    click_button "全銀"
 
     fill_in "organization_bank_code", with: "0001"
     fill_in "organization_branch_code", with: "001"
