@@ -153,7 +153,8 @@ class Schedule < ApplicationRecord
   private
 
   def set_organization
-    return unless new_record? || organization_id.blank?
+    # DBの初期値は作成者から補うが、明示的に指定した組織は保持する。
+    return if organization_id.present? && (!new_record? || organization_id_came_from_user?)
 
     self.organization_id = Worker.with_deleted.find_by(id: created_by)&.organization_id if created_by.present?
     self.organization_id ||= Organization.order(:id).pick(:id)
@@ -161,7 +162,7 @@ class Schedule < ApplicationRecord
 
   def for_farming_flag
     if farming_flag_changed? && !farming_flag
-      self.work_kind_id = WorkKind.find_other.id
+      self.work_kind_id = WorkKind.for_organization(organization_id).find_other.id
       self.work_type_id = WorkType.for_organization(organization_id).find_other.id
       self.minutes_flag = false
       self.work_flag = false

@@ -48,8 +48,9 @@ class WorksTest < ApplicationSystemTestCase
     find('#cover_lands').click
     assert_selector 'h1', exact_text: '作業日報(作業田)登録'
 
+    assert_selector '#land[data-ac-ready="1"]'
     find('#land').click
-    fill_in 'land', with: '538'
+    find('#land').send_keys('538')
     assert_selector '[id^="autoComplete_list_"]', wait: 5
 
     find('#autoComplete_result_0').click

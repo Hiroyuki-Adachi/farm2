@@ -11,8 +11,10 @@ class WorkKindsControllerTest < ActionDispatch::IntegrationTest
   test "作業種別編集はログイン組織の既定単価を表示する" do
     systems(:s2015_org2).update!(default_price: 2300)
     @user.update!(organization: organizations(:org2))
+    org2_work_kind = WorkKind.create!(organization: organizations(:org2), name: "別組織", phonetic: "べつそしき",
+                                      display_order: 999, cost_type: cost_types(:cost_types1))
 
-    get edit_work_kind_path(work_kinds(:work_kind_first_term))
+    get edit_work_kind_path(org2_work_kind)
 
     assert_response :success
     assert_select "input[name='work_kind[price]'][value='2300']"
@@ -142,15 +144,13 @@ class WorkKindsControllerTest < ActionDispatch::IntegrationTest
     assert_not @work_kind.reload.aggregation_flag
   end
 
-  test "作業種別マスタ変更で作業種別と組織が異なるカテゴリは選べない" do
-    @user.update!(organization: organizations(:org2))
+  test "作業種別マスタ変更で他組織のカテゴリは選べない" do
     other_category = work_categories(:category_rice_org2)
 
     assert_no_changes -> { [@work_kind.reload.name, @work_kind.categories.to_a] } do
       patch work_kind_path(@work_kind), params: { work_kind: @update, work_categories: [other_category.id] }
     end
-    assert_response :unprocessable_content
-    assert_match "作業種別と同じ組織の作業カテゴリを選択してください", response.body
+    assert_response :not_found
   end
 
   test "作業種別マスタ変更(実行)(元のページへ戻る)" do

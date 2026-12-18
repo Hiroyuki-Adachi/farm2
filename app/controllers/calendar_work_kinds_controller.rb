@@ -3,14 +3,14 @@ class CalendarWorkKindsController < ApplicationController
 
   def index
     @terms = calendar_terms
-    @work_kinds = WorkKind.usual.to_a
+    @work_kinds = WorkKind.for_organization(current_organization).usual.to_a
     @calendar_work_kinds = CalendarWorkKind.usual(current_user).to_a
   end
 
   def create
     ActiveRecord::Base.transaction do
       current_user.update!(calendar_term: params[:calendar_term])
-      CalendarWorkKind.regist(current_user, params)
+      CalendarWorkKind.regist(current_user, params, current_organization)
     end
     redirect_to calendars_path
   end

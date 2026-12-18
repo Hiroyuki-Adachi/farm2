@@ -123,6 +123,42 @@ class WorksTrucksTest < ApplicationSystemTestCase
     page.driver.browser.resize(width: 1200, height: 800)
   end
 
+  # #1404 横スクロールしても作業日・作業分類の列は左端に固定する
+  test "横スクロールしても作業日と作業分類の列は左端に残る" do
+    15.times { create_truck(homes(:home1)) }
+    page.driver.browser.resize(width: 900, height: 800)
+    visit_trucks_index
+
+    assert_selector "#truck-table-scroll input", count: 16
+    positions = page.evaluate_script(<<~JS)
+      (() => {
+        const region = document.querySelector('#truck-table-scroll');
+        const row = region.querySelector('tbody tr');
+        const header = region.querySelector('thead tr');
+        const left = (el) => Math.round(el.getBoundingClientRect().left - region.getBoundingClientRect().left);
+        region.scrollLeft = 300;
+        return {
+          scrolled: region.scrollLeft,
+          date: left(row.cells[0]),
+          workType: left(row.cells[1]),
+          dateWidth: Math.round(row.cells[0].getBoundingClientRect().width),
+          dateHeader: left(header.cells[0]),
+          workTypeHeader: left(header.cells[1]),
+          truck: left(row.cells[2])
+        };
+      })()
+    JS
+
+    assert_operator positions["scrolled"], :>, 0
+    assert_equal 0, positions["date"]
+    assert_equal 0, positions["dateHeader"]
+    assert_in_delta positions["dateWidth"], positions["workType"], 1
+    assert_in_delta positions["dateWidth"], positions["workTypeHeader"], 1
+    assert_operator positions["truck"], :<, positions["workType"]
+  ensure
+    page.driver.browser.resize(width: 1200, height: 800)
+  end
+
   private
 
   def wait_for_confirm_modal
