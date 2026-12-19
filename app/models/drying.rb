@@ -110,8 +110,14 @@ class Drying < ApplicationRecord
     self? ? system.dry_adjust_price : system.dry_price
   end
 
+  # 袋数(重さ/30)は搬入ごとに小数1位で切り捨てる(#1400)
+  def harvest_bag(system)
+    (harvest_weight(system).to_d / KG_PER_BAG_RICE).floor(1)
+  end
+
+  # 袋数に単価を掛ける。金額は丸めない。
   def amount(system, home_id)
-    (harvest_weight(system) / KG_PER_BAG_RICE * price(system, home_id)).floor(-1)
+    harvest_bag(system) * price(system, home_id)
   end
 
   def waste_price(sys, home_id)
@@ -144,26 +150,36 @@ class Drying < ApplicationRecord
       country: 0.0,
       self: 0.0
     }
+    # 金額は搬入ごとに切り捨てた袋数から求めるため、袋数も搬入ごとに切り捨ててから足す(#1400)
+    bag_totals = {
+      adjust: BigDecimal(0),
+      country: BigDecimal(0),
+      self: BigDecimal(0)
+    }
     dryings.each do |drying|
       if drying.adjust_only?(home.id)
         rice_totals[:adjust] += drying.adjustment.rice_weight(system) || 0
         waste_totals[:adjust] += drying.adjustment.waste_weight || 0
         shipped_totals[:adjust] += drying.harvest_weight(system)
+        bag_totals[:adjust] += drying.harvest_bag(system)
       elsif drying.another?
         rice_totals[:country] += drying.adjustment.rice_weight(system) || 0
         waste_totals[:another] += drying.waste_weight || 0
         shipped_totals[:country] += drying.harvest_weight(system)
+        bag_totals[:country] += drying.harvest_bag(system)
       elsif drying.self?
         rice_totals[:self] += drying.adjustment.rice_weight(system) || 0
         waste_totals[:self] += drying.adjustment.waste_weight || 0
         shipped_totals[:self] += drying.harvest_weight(system)
+        bag_totals[:self] += drying.harvest_bag(system)
       else
         rice_totals[:country] += drying.drying_moths.sum(:rice_weight) || 0
         waste_totals[:another] += drying.waste_weight || 0
         shipped_totals[:country] += drying.harvest_weight(system)
+        bag_totals[:country] += drying.harvest_bag(system)
       end
     end
-    [rice_totals, waste_totals, shipped_totals]
+    [rice_totals, waste_totals, shipped_totals, bag_totals]
   end
 
   def copy

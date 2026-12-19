@@ -8,7 +8,7 @@ class WorkKindsController < ApplicationController
   keeps_index_return_to path_method: :work_kinds_path
 
   def index
-    @work_kinds = WorkKind.usual.page(params[:page])
+    @work_kinds = organization_work_kinds.usual.page(params[:page])
   end
 
   def new
@@ -45,7 +45,7 @@ class WorkKindsController < ApplicationController
   private
 
   def set_work_kind
-    @work_kind = WorkKind.find(params[:id])
+    @work_kind = organization_work_kinds.find(params[:id])
     @work_kind.term = current_term
     @work_kind.price_organization_id = current_organization.id
   end
@@ -91,14 +91,16 @@ class WorkKindsController < ApplicationController
     @work_kind.chemical_types = params[:chemical_types] ? ChemicalType.find(params[:chemical_types]) : []
   end
 
+  def organization_work_kinds
+    WorkKind.for_organization(current_organization)
+  end
+
   def organization_categories
     WorkCategory.for_organization(current_organization)
   end
 
-  # 保守画面は他組織の作業種別も編集できるため(#1273 Phase2で絞り込む)、作業種別の組織のカテゴリとの対応は残す
   def selected_categories
-    selected = params[:work_categories] ? organization_categories.find(params[:work_categories]) : []
-    @work_kind.categories.where.not(organization_id: current_organization.id) + selected
+    params[:work_categories] ? organization_categories.find(params[:work_categories]) : []
   end
 
   def set_cost_types

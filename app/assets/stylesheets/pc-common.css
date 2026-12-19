@@ -130,3 +130,14 @@ header.navbar {
 
 /* 折りたたみ中、余白が出る場合の保険 */
 .sidebar-collapsed #content_col { padding-top: 0 !important; }
+
+/* #1404 自家用車利用一覧: 作業日・作業分類の列を左端に固定する */
+#truck-table-scroll .truck-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+#truck-table-scroll .truck-sticky-col-2 {
+  left: var(--truck-sticky-left, 0);
+}

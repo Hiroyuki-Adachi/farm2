@@ -119,4 +119,36 @@ class OrganizationTest < ActiveSupport::TestCase
     assert_not organization.valid?
     assert_not_empty organization.errors[:line_channel_id]
   end
+
+  test "稲わらには同じ組織の作業分類を保存できる" do
+    organization = organizations(:org)
+
+    assert organization.update(straw_id: work_types(:work_type_koshi).id)
+    assert_equal work_types(:work_type_koshi).id, organization.reload.straw_id
+  end
+
+  test "稲わらには他組織の作業分類を保存できない" do
+    organization = organizations(:org)
+    organization.update!(straw_id: work_types(:work_type_koshi).id)
+    original_straw_id = organization.straw_id
+
+    assert_not organization.update(straw_id: work_types(:work_type_org2).id)
+    assert_includes organization.errors[:straw_id], "は同じ組織の作業分類を選択してください"
+    assert_equal original_straw_id, organization.reload.straw_id
+  end
+
+  test "稲わらには存在しない作業分類を保存できない" do
+    organization = organizations(:org)
+
+    assert_not organization.update(straw_id: -1)
+    assert_includes organization.errors[:straw_id], "は同じ組織の作業分類を選択してください"
+  end
+
+  test "稲わらの設定を解除できる" do
+    organization = organizations(:org)
+    organization.update!(straw_id: work_types(:work_type_koshi).id)
+
+    assert organization.update(straw_id: nil)
+    assert_nil organization.reload.straw_id
+  end
 end
