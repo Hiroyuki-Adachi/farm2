@@ -20,6 +20,8 @@ class CalendarWorkKind < ApplicationRecord
 
   scope :for_organization, ->(organization) { joins(:user).merge(User.for_organization(organization)) }
   scope :usual, ->(user) { where(user_id: user) }
+  # 作業種別が指定した組織のものに限る(#1381)
+  scope :with_work_kind_of, ->(organization) { where(work_kind: WorkKind.for_organization(organization)) }
 
   def self.regist(user, params, organization)
     calendar_work_kinds = user.calendar_work_kinds

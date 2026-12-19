@@ -45,7 +45,7 @@ class Works::TrucksController < ApplicationController
   end
 
   def truck_work_kinds
-    current_organization.truck.work_kinds.phonetic_order
+    current_organization.truck.work_kinds.for_organization(current_organization).phonetic_order
   end
 
   def selected_work_kind
