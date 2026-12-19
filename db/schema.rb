@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgroonga"
@@ -1157,7 +1157,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
     t.integer "term", default: 0, null: false, comment: "期"
     t.integer "organization_id", default: 0, null: false, comment: "組織"
     t.integer "permission_id", default: 0, null: false, comment: "権限"
-    t.integer "view_month", default: [1, 4, 8], null: false, comment: "表示切替月", array: true
     t.integer "calendar_term", default: 2018, null: false, comment: "期(カレンダー)"
     t.string "token", limit: 36, default: "", null: false, comment: "アクセストークン"
     t.string "mail", limit: 255, default: "", null: false, comment: "メールアドレス"
