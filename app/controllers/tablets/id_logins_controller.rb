@@ -15,7 +15,7 @@ class Tablets::IdLoginsController < TabletsController
 
   def create
     user = User.find_by(login_name: params[:login_name].to_s.strip.downcase)
-    start_challenge(user) unless reusable_challenge?(user)
+    start_challenge(user) unless keep_challenge?(user)
 
     redirect_to edit_tablets_id_login_path, status: :see_other
   end
@@ -44,10 +44,8 @@ class Tablets::IdLoginsController < TabletsController
   end
 
   # 戻って同じIDを入れ直したときに、送信済みの番号をそのまま使えるようにする
-  def reusable_challenge?(user)
-    current_challenge.present? && current_challenge.usable? &&
-      current_challenge.user_id == user&.id &&
-      current_challenge.created_at > TabletLoginChallenge::RESEND_INTERVAL.ago
+  def keep_challenge?(user)
+    current_challenge.present? && current_challenge.user_id == user&.id && !current_challenge.discard_for_retry!
   end
 
   def start_challenge(user)

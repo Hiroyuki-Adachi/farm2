@@ -44,15 +44,30 @@ class TabletLoginChallenge < ApplicationRecord
 
   # 認証番号を発行して返す。送る必要がない、または送れないときは nil を返す。
   def issue_code!
-    return if user.nil?
+    owner = user
+    return if owner.nil?
 
-    user.with_lock do
+    owner.with_lock do
+      reload
       next unless usable? && sent_at.nil? && code_deliverable?
       next if recently_sent_to_user?
 
       code = SecureRandom.random_number(10**6).to_s.rjust(6, "0")
-      update!(hashed_code: digest(code), sent_at: Time.current)
+      update!(hashed_code: digest(code), sent_at: Time.current, expires_at: EXPIRES_IN.from_now)
       code
+    end
+  end
+
+  # IDを入力し直したときに、この認証を打ち切る。続けて使うべきときは打ち切らずに false を返す。
+  # 送信制限は送信日時から数えるため、制限中に新しい認証へ切り替えると、届いた番号も再送も使えなくなる。
+  # 打ち切ると、まだ動いていない送信ジョブは番号を送らない。
+  def discard_for_retry!
+    (user || self).with_lock do
+      reload
+      next false if usable? && (sent_at || created_at) > RESEND_INTERVAL.ago
+
+      update!(expires_at: 1.second.ago) if usable?
+      true
     end
   end
 
@@ -87,8 +102,9 @@ class TabletLoginChallenge < ApplicationRecord
     !user.otp_enabled && !user.login_locked? && (user.linable? || user.mailable?)
   end
 
+  # ログインに使われた番号は、本人が受け取れているため制限の対象にしない
   def recently_sent_to_user?
-    self.class.exists?(user_id: user_id, sent_at: RESEND_INTERVAL.ago..)
+    self.class.exists?(user_id: user_id, sent_at: RESEND_INTERVAL.ago.., consumed_at: nil)
   end
 
   def valid_code?(owner, code)

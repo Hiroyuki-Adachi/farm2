@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Tablets::IdLoginsControllerTest < ActionDispatch::IntegrationTest
-  include ActiveJob::TestHelper
+  include ActionMailer::TestHelper
 
   HEADERS = { "REMOTE_ADDR" => "1.1.1.1" }.freeze
 
@@ -64,6 +64,71 @@ class Tablets::IdLoginsControllerTest < ActionDispatch::IntegrationTest
     end
     enter_code(code)
 
+    assert_redirected_to tablets_menu_index_path
+  end
+
+  test "送信が遅れても、送信から1分以内の入れ直しでは届いた番号を使える" do
+    freeze_time
+    enter_id(@user.login_name)
+    travel 30.seconds
+    code = mailed_code
+
+    travel 31.seconds
+    enter_id(@user.login_name)
+    assert_no_emails { perform_enqueued_jobs(only: TabletLoginCodeDeliverJob) }
+    enter_code(code)
+
+    assert_redirected_to tablets_menu_index_path
+  end
+
+  test "送信前に入れ直した場合は、最後の入力に対する番号だけが届いて使える" do
+    freeze_time
+    enter_id(@user.login_name)
+    travel 61.seconds
+    enter_id(@user.login_name)
+
+    assert_emails(1) { enter_code(mailed_code) }
+    assert_redirected_to tablets_menu_index_path
+  end
+
+  test "番号の有効期限は送信から数える" do
+    freeze_time
+    enter_id(@user.login_name)
+    travel 9.minutes
+    code = mailed_code
+    travel 9.minutes
+    enter_code(code)
+
+    assert_redirected_to tablets_menu_index_path
+  end
+
+  test "送信から1分を過ぎて入れ直すと新しい番号が届く" do
+    freeze_time
+    enter_id(@user.login_name)
+    old_code = mailed_code
+    travel 61.seconds
+    enter_id(@user.login_name)
+
+    new_code = nil
+    assert_emails(1) { new_code = mailed_code }
+    unless old_code == new_code
+      enter_code(old_code)
+      assert_response :unprocessable_content
+    end
+    enter_code(new_code)
+    assert_redirected_to tablets_menu_index_path
+  end
+
+  test "ログイン後すぐに入り直しても番号が届く" do
+    freeze_time
+    enter_id(@user.login_name)
+    enter_code(mailed_code)
+    assert_redirected_to tablets_menu_index_path
+
+    get new_tablets_session_path, headers: HEADERS
+    assert_nil session[:user_id]
+    enter_id(@user.login_name)
+    assert_emails(1) { enter_code(mailed_code) }
     assert_redirected_to tablets_menu_index_path
   end
 
