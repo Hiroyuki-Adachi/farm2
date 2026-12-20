@@ -1,6 +1,8 @@
 require 'test_helper'
 
 class RegistIpListTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   setup do
     @user = users(:user_line_id_already_exists)
     @ip_address = '5.5.5.5'
@@ -27,6 +29,7 @@ class RegistIpListTest < ActionDispatch::IntegrationTest
     post ip_lists_path, params: { login_name: @user.login_name }, headers: { 'REMOTE_ADDR' => @ip_address }
     ip = IpList.last
     assert_redirected_to edit_ip_list_path(ip)
+    perform_enqueued_jobs(only: IpConfirmationCodeDeliverJob)
 
     assert_equal @user.line_id, user_line_id
     assert_not_nil user_token
