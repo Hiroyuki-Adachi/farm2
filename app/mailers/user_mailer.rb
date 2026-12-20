@@ -12,6 +12,12 @@ class UserMailer < ApplicationMailer
     mail(to: @ip.created_user.mail, subject: 'IPアドレス認証')
   end
 
+  def tablet_login_code(user, code)
+    @recipient_name = recipient_name(user)
+    @code = code
+    mail(to: user.mail, subject: 'タブレットログインの認証番号')
+  end
+
   def schedule_notification(user, header, schedules)
     @user = user
     @recipient_name = recipient_name(user)

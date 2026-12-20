@@ -1,0 +1,17 @@
+<h2 class="text-center mb-4">認証番号の入力</h2>
+<% if flash[:alert].present? %>
+  <div class="alert alert-danger" role="alert"><%= flash[:alert] %></div>
+<% end %>
+<p>登録済みの連絡先(LINEまたはメール)がある場合、6桁の認証番号を送信しました。</p>
+<p>認証アプリを登録している場合は、アプリに表示されている番号を入力してください。</p>
+<%= form_with url: tablets_id_login_path, method: :patch do |form| %>
+  <div class="mb-3">
+    <%= form.label :otp, "認証番号", class: "form-label" %>
+    <%= form.text_field :otp, value: "", pattern: '\d{6}', title: "6桁の数字を入力してください", maxlength: 6, required: true, inputmode: "numeric", autocomplete: "one-time-code", autofocus: true, class: "form-control form-control-lg" %>
+  </div>
+  <div class="d-grid">
+    <%= form.submit "ログイン", class: "btn btn-success btn-lg" %>
+  </div>
+<% end %>
+<p class="text-muted small mt-3">番号が届かない場合は、IDをご確認のうえ、1分以上たってからやり直してください。</p>
+<%= link_to "ID入力に戻る", new_tablets_session_path, class: "btn btn-outline-secondary" %>
