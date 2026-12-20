@@ -1,29 +1,23 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta http-equiv="content-type" content="text/html;charset=UTF-8" />
-  <meta http-equiv="content-language" content="ja" />
-  <title>作業日報管理システム(V2) - Tablet</title>
-  <%= action_cable_meta_tag %>
-  <%= csrf_meta_tags %>
-  <%= javascript_importmap_tags %>
-  <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
-  <%= stylesheet_link_tag "pc-common", "data-turbo-track": "reload" %>
-</head>
-<body>
-<main class="container-fluid py-4">
-  <div class="row justify-content-center">
-    <div class="col-12 col-md-8 col-lg-6">
-      <div class="app-card p-4">
-        <h2 class="text-center mb-4">タブレットログイン</h2>
-        <%= render "sessions/qr_login/block",
-                   url: tablets_qr_login_index_path,
-                   redirect_url: "/tablets/menu",
-                   auto_generate: true,
-                   refresh_seconds: 180 %>
-      </div>
-    </div>
+<h2 class="text-center mb-4">タブレットログイン</h2>
+<%= render "sessions/qr_login/block",
+           url: tablets_qr_login_index_path,
+           redirect_url: "/tablets/menu",
+           auto_generate: true,
+           refresh_seconds: 180 %>
+
+<div class="card border-secondary mt-4">
+  <div class="card-header bg-light">
+    <h5 class="mb-0">ユーザIDでログイン</h5>
   </div>
-</main>
-</body>
-</html>
+  <div class="card-body">
+    <%= form_with url: tablets_id_login_path, method: :post do |form| %>
+      <div class="mb-3">
+        <%= form.label :login_name, "ユーザID", class: "form-label" %>
+        <%= form.text_field :login_name, maxlength: 12, required: true, autocomplete: "username", autocapitalize: "none", class: "form-control form-control-lg" %>
+      </div>
+      <div class="d-grid">
+        <%= form.submit "次へ", class: "btn btn-success btn-lg" %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -15,6 +15,11 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "ログイン画面(IDとパスワードの初期値を案内しない)" do
+    get new_session_path, headers: { 'REMOTE_ADDR' => '3.3.3.3' }
+    assert_no_match(/初期値/, response.body)
+  end
+
   test "ログイン画面(ブラックリスト)" do
     get new_session_path, headers: { 'REMOTE_ADDR' => '4.4.4.4' }
     assert_response :service_unavailable

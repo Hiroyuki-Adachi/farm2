@@ -1,7 +1,7 @@
 class Tablets::SessionsController < TabletsController
   include IpRestrictedLogin
 
-  layout false
+  layout "tablets_login"
   skip_before_action :authenticate_user!
   before_action :check_login_ip_access!
 
