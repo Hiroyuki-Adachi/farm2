@@ -214,19 +214,10 @@ class IpListsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "番号認証(TOTP認証)" do
-    @user.update(otp_enabled: true, line_id: '')
+    @user.update!(otp_enabled: true, otp_secret: "JBSWY3DPEHPK3PXP", line_id: '')
     ip = IpList.white_ip!(@ip_address, @user)
 
-    totp = mock("totp")
-    totp.expects(:verify)
-      .with("123456", has_entries(drift_behind: 30, drift_ahead: 30))
-      .returns(true)
-    @user.stubs(:totp).returns(totp)
-
-    ip.stubs(:created_user).returns(@user)
-    IpList.stubs(:find_valid).returns(ip)
-
-    patch ip_list_path(id: ip.id), params: { token: '123456' }, headers: { 'REMOTE_ADDR' => @ip_address }
+    patch ip_list_path(id: ip.id), params: { token: @user.totp.now }, headers: { 'REMOTE_ADDR' => @ip_address }
     assert_redirected_to menu_index_path
 
     ip.reload
@@ -235,25 +226,19 @@ class IpListsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @user.id, session[:user_id]
   end
 
-  test "番号認証(TOTP認証)(エラー)" do
-    @user.update(otp_enabled: true, line_id: '')
-    ip = IpList.white_ip!(@ip_address, @user)
+  test "番号認証(TOTP認証)(使用済みの番号はエラー)" do
+    freeze_time do
+      @user.update!(otp_enabled: true, otp_secret: "JBSWY3DPEHPK3PXP", line_id: '')
+      code = @user.totp.now
+      assert @user.totp_verify?(code)
+      ip = IpList.white_ip!(@ip_address, @user)
 
-    totp = mock("totp")
-    totp.expects(:verify)
-      .with("123456", has_entries(drift_behind: 30, drift_ahead: 30))
-      .returns(false)
-    @user.stubs(:totp).returns(totp)
+      patch ip_list_path(id: ip.id), params: { token: code }, headers: { 'REMOTE_ADDR' => @ip_address }
+      assert_redirected_to new_ip_list_path
 
-    ip.stubs(:created_user).returns(@user)
-    IpList.stubs(:find_valid).returns(ip)
-
-    patch ip_list_path(id: ip.id), params: { token: '123456' }, headers: { 'REMOTE_ADDR' => @ip_address }
-    assert_redirected_to new_ip_list_path
-
-    ip.reload
-    assert_nil ip.expired_on
-    assert_nil session[:user_id]
+      assert_nil ip.reload.expired_on
+      assert_nil session[:user_id]
+    end
   end
 
   # #1244 組織にLINEチャネルがあればそのチャネルから認証番号を送り、なければグローバル設定(nil)で送る

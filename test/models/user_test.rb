@@ -249,36 +249,87 @@ class UserTest < ActiveSupport::TestCase
     assert_nil user.totp
   end
 
-  test "TOTP認証(成功時)" do
-    totp = mock("totp")
-    totp.expects(:verify)
-      .with("123456", has_entries(drift_behind: 30, drift_ahead: 30))
-      .returns(true)
-    @user.stubs(:totp).returns(totp)
+  test "TOTP認証(成功時は使った番号の時間枠を保存する)" do
+    prepare_totp_user
 
-    assert_equal true, @user.totp_verify?("123456")
-    assert_in_delta Time.current, @user.otp_last_used_at, 1.second
+    freeze_time_at_totp_window(10) do |window|
+      assert_equal true, @user.totp_verify?(@user.totp.at(window))
+      assert_equal window, @user.reload.otp_last_used_at
+    end
   end
 
   test "TOTP認証(失敗時)" do
-    totp = mock("totp")
-    totp.expects(:verify)
-      .with("999999", has_entries(drift_behind: 30, drift_ahead: 30))
-      .returns(false)
-    @user.stubs(:totp).returns(totp)
+    prepare_totp_user
 
-    assert_equal false, @user.totp_verify?("999999")
-    assert_nil @user.otp_last_used_at
+    freeze_time_at_totp_window(10) do |window|
+      assert_equal false, @user.totp_verify?(unused_totp_code(window))
+      assert_equal false, @user.totp_verify?(nil)
+      assert_nil @user.reload.otp_last_used_at
+    end
   end
 
-  test "TOTP認証(直前の成功から時間が経過していない場合)" do
-    @user.update!(otp_last_used_at: 5.seconds.ago) # ← 30秒以内
-    totp = mock("totp")
-    totp.expects(:verify).never # 早期returnなので呼ばれない
-    @user.stubs(:totp).returns(totp)
+  test "TOTP認証(前回の成功から30秒以内でも次の時間枠の番号なら成功する)" do
+    prepare_totp_user
 
-    assert_equal false, @user.totp_verify?("123456")
-    assert_in_delta 5.seconds.ago.to_i, @user.otp_last_used_at.to_i, 1.second
+    freeze_time_at_totp_window(29) do |window|
+      assert @user.totp_verify?(@user.totp.at(window))
+
+      travel_to window + 31.seconds
+      assert_equal true, @user.totp_verify?(@user.totp.at(window + 30.seconds))
+      assert_equal window + 30.seconds, @user.reload.otp_last_used_at
+    end
+  end
+
+  test "TOTP認証(使用済みの番号はずれの許容範囲内でも再使用できない)" do
+    prepare_totp_user
+
+    freeze_time_at_totp_window(0) do |window|
+      code = @user.totp.at(window)
+      assert @user.totp_verify?(code)
+
+      [0, 29, 31, 59].each do |seconds|
+        travel_to window + seconds.seconds
+        assert_equal false, @user.totp_verify?(code), "#{seconds}秒後に再使用できてしまう"
+      end
+      assert_equal window, @user.reload.otp_last_used_at
+    end
+  end
+
+  test "TOTP認証(使用済みの時間枠より前の番号は使えない)" do
+    prepare_totp_user
+
+    freeze_time_at_totp_window(10) do |window|
+      assert @user.totp_verify?(@user.totp.at(window))
+      assert_equal false, @user.totp_verify?(@user.totp.at(window - 30.seconds))
+    end
+  end
+
+  test "TOTP認証(前後30秒のずれを許容する)" do
+    prepare_totp_user
+
+    freeze_time_at_totp_window(10) do |window|
+      [-30, 0, 30].each do |seconds|
+        @user.update!(otp_last_used_at: nil)
+        assert_equal true, @user.totp_verify?(@user.totp.at(window + seconds.seconds)), "#{seconds}秒のずれ"
+      end
+
+      [-60, 60].each do |seconds|
+        @user.update!(otp_last_used_at: nil)
+        assert_equal false, @user.totp_verify?(@user.totp.at(window + seconds.seconds)), "#{seconds}秒のずれ"
+      end
+    end
+  end
+
+  test "TOTP認証(古い状態を読み込んだままでも使用済みの番号は使えない)" do
+    prepare_totp_user
+
+    freeze_time_at_totp_window(10) do |window|
+      stale_user = User.find(@user.id)
+      code = @user.totp.at(window)
+
+      assert @user.totp_verify?(code)
+      assert_equal false, stale_user.totp_verify?(code)
+    end
   end
 
   test "TOTP認証(TOTPオブジェクトが存在しない場合)" do
@@ -318,5 +369,23 @@ class UserTest < ActiveSupport::TestCase
     LineHookService.expects(:friend?).never
 
     assert_nil user.reload.line_channel_access_token
+  end
+
+  private
+
+  def prepare_totp_user
+    # 番号が偶然一致しないよう、秘密鍵は固定する
+    @user.update!(otp_secret: "JBSWY3DPEHPK3PXP", otp_enabled: true, otp_last_used_at: nil)
+  end
+
+  # 番号が切り替わる時刻から seconds 秒後に時刻を固定し、その時間枠の開始時刻を渡す
+  def freeze_time_at_totp_window(seconds)
+    window = Time.zone.local(2026, 12, 20, 10, 0, 0)
+    travel_to(window + seconds.seconds) { yield window }
+  end
+
+  def unused_totp_code(window)
+    valid_codes = [-30, 0, 30].map { |seconds| @user.totp.at(window + seconds.seconds) }
+    %w[000000 111111 222222 333333].find { |code| valid_codes.exclude?(code) }
   end
 end
