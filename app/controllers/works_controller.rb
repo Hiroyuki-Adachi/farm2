@@ -13,6 +13,7 @@ class WorksController < ApplicationController
   before_action :permit_visitor, only: :show
   before_action :authorize_current_term!, only: [:edit, :update, :destroy]
   before_action :check_work_type, only: [:create, :update]
+  before_action :check_work_kind, only: [:create, :update]
 
   helper WorksHelper
   helper GmapHelper
@@ -76,7 +77,7 @@ class WorksController < ApplicationController
     )
     @results = []
     @work_lands = []
-    @work_kinds = WorkKind.except_other.by_type(@work_types.first)
+    @work_kinds = organization_work_kinds.except_other.by_type(@work_types.first)
   end
 
   def edit
@@ -123,7 +124,12 @@ class WorksController < ApplicationController
 
   def work_kinds
     @work_kind_id = params[:work_kind_id]
-    @work_kinds = params[:work_type_id].present? ? WorkKind.except_other.by_type(organization_work_types.find(params[:work_type_id])) : WorkKind.usual
+    @work_kinds = if params[:work_type_id].present?
+                    work_type = organization_work_types.find(params[:work_type_id])
+                    organization_work_kinds.except_other.by_type(work_type)
+                  else
+                    organization_work_kinds.usual
+                  end
     respond_to { |format| format.turbo_stream }
   end
 
@@ -151,7 +157,7 @@ class WorksController < ApplicationController
 
   # 保存に失敗して再表示するときも、作業種別の選択肢を用意する(#1351)
   def set_form_work_kinds
-    @work_kinds = WorkKind.except_other.by_type(@work.work_type) || []
+    @work_kinds = organization_work_kinds.except_other.by_type(@work.work_type) || []
   end
 
   def set_masters
@@ -160,6 +166,10 @@ class WorksController < ApplicationController
 
   def organization_work_types
     WorkType.for_organization(current_organization)
+  end
+
+  def organization_work_kinds
+    WorkKind.for_organization(current_organization)
   end
 
   def work_params
@@ -178,9 +188,17 @@ class WorksController < ApplicationController
     to_error_path
   end
 
+  # 他組織の作業種別は登録・更新させない(#1381)
+  def check_work_kind
+    work_kind_id = params.dig(:work, :work_kind_id)
+    return if work_kind_id.blank? || organization_work_kinds.exists?(id: work_kind_id)
+
+    to_error_path
+  end
+
   def set_work_types
     @work_types = organization_work_types.by_term(@term).indexes
-    @work_kinds = WorkKind.usual
+    @work_kinds = organization_work_kinds.usual
   end
 
   def permit_not_visitor

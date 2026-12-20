@@ -10,6 +10,7 @@ class SchedulesController < ApplicationController
   before_action :set_schedule, only: [:edit, :update, :destroy]
   before_action :set_masters, only: [:new, :create, :edit, :update]
   before_action :permit_only_self, only: [:edit, :update, :destroy]
+  before_action :check_work_kind, only: [:create, :update]
   keeps_index_return_to path_method: :schedules_path
 
   def index
@@ -203,7 +204,19 @@ class SchedulesController < ApplicationController
   def work_kinds_for(work_type_id)
     return [] if work_type_id.blank?
 
-    WorkKind.by_type(WorkType.for_organization(current_organization).find(work_type_id)) || []
+    organization_work_kinds.by_type(WorkType.for_organization(current_organization).find(work_type_id)) || []
+  end
+
+  def organization_work_kinds
+    WorkKind.for_organization(current_organization)
+  end
+
+  # 他組織の作業種別は登録・更新させない(#1381)
+  def check_work_kind
+    work_kind_id = params.dig(:schedule, :work_kind_id)
+    return if work_kind_id.blank? || organization_work_kinds.exists?(id: work_kind_id)
+
+    to_error_path
   end
 
   def permit_only_self
