@@ -43,6 +43,9 @@ ja:
   session:
     login_error: "IDまたはpasswordが間違っています。"
 
+  ip_confirmation:
+    error: "ログインできませんでした。IDと認証番号をご確認ください。"
+
   tablet_login:
     error: "ログインできませんでした。IDと認証番号をご確認ください。"
     line_message: "タブレットの画面に以下の認証番号を入力し、ログインしてください。(有効期限10分)\n%{code}"
