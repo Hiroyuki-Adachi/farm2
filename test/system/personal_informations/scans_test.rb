@@ -31,6 +31,18 @@ class PersonalInformations::ScansTest < ApplicationSystemTestCase
     assert_current_path new_personal_information_scan_path(personal_information_token: @user.token)
   end
 
+  test "カメラ映像は正方形の枠に枠いっぱいで表示する" do
+    layout = page.evaluate_script(<<~JS)
+      (() => {
+        const video = document.getElementById("video");
+        const box = video.parentElement.getBoundingClientRect();
+        return { objectFit: getComputedStyle(video).objectFit, width: box.width, height: box.height };
+      })()
+    JS
+    assert_equal "cover", layout["objectFit"]
+    assert_in_delta layout["width"], layout["height"], 1
+  end
+
   private
 
   def scan(value)
