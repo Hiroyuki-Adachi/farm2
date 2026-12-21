@@ -26,21 +26,35 @@ export const init = () => {
   if (!navigator.mediaDevices?.getUserMedia) {
     toast(cameraErrorMessage("NoMediaDevices"));
   } else {
-    scanner.start().catch(async err => {
-      console.error("camera start failed:", err);
-      toast(cameraErrorMessage(await detectCameraError()));
-    });
+    startScanner();
   }
 
   // qr-scanner は getUserMedia のエラーを "Camera not found." にまとめてしまうため、
-  // 改めてカメラを要求して、本当のエラー名を調べる
-  async function detectCameraError() {
+  // 起動中だけ getUserMedia を包んで、qr-scanner が受け取った本当のエラーを記録する。
+  // (改めてカメラを要求すると、許可確認が再表示されて応答がないまま通知できないことがある)
+  async function startScanner() {
+    const mediaDevices = navigator.mediaDevices;
+    const hadOwn = Object.prototype.hasOwnProperty.call(mediaDevices, "getUserMedia");
+    const original = mediaDevices.getUserMedia;
+    let lastError = null;
+    mediaDevices.getUserMedia = function(constraints) {
+      return original.call(mediaDevices, constraints).catch(e => {
+        lastError = e;
+        throw e;
+      });
+    };
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-      stream.getTracks().forEach(t => t.stop());
-      return "Unknown";
-    } catch (e) {
-      return e?.name || "Unknown";
+      await scanner.start();
+    } catch (err) {
+      console.error("camera start failed:", err, lastError);
+      toast(cameraErrorMessage(lastError?.name || "Unknown"));
+    } finally {
+      if (hadOwn) {
+        mediaDevices.getUserMedia = original;
+      } else {
+        delete mediaDevices.getUserMedia;
+      }
     }
   }
 
