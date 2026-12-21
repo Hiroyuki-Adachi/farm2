@@ -22,10 +22,69 @@ export const init = () => {
     }
   );
 
-  scanner.start().catch(err => {
-    console.error("camera start failed:", err);
-    // iOSはhttps必須
-  });
+  // カメラを起動できないときは、理由をポップアップで表示する(#1430)
+  if (!navigator.mediaDevices?.getUserMedia) {
+    toast(cameraErrorMessage("NoMediaDevices"));
+  } else {
+    startScanner();
+  }
+
+  // qr-scanner は getUserMedia のエラーを "Camera not found." にまとめてしまうため、
+  // 起動中だけ getUserMedia を包んで、qr-scanner が受け取った本当のエラーを記録する。
+  // (改めてカメラを要求すると、許可確認が再表示されて応答がないまま通知できないことがある)
+  async function startScanner() {
+    const mediaDevices = navigator.mediaDevices;
+    const hadOwn = Object.prototype.hasOwnProperty.call(mediaDevices, "getUserMedia");
+    const original = mediaDevices.getUserMedia;
+    let lastError = null;
+    mediaDevices.getUserMedia = function(constraints) {
+      return original.call(mediaDevices, constraints).catch(e => {
+        lastError = e;
+        throw e;
+      });
+    };
+
+    try {
+      await scanner.start();
+    } catch (err) {
+      console.error("camera start failed:", err, lastError);
+      toast(cameraErrorMessage(lastError?.name || "Unknown"));
+    } finally {
+      if (hadOwn) {
+        mediaDevices.getUserMedia = original;
+      } else {
+        delete mediaDevices.getUserMedia;
+      }
+    }
+  }
+
+  function cameraErrorMessage(name) {
+    const inApp = /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
+    const inAppHint = "LINEなどのアプリ内で開いている場合は、SafariやChromeで開き直してください。";
+    let message;
+    switch (name) {
+      case "NoMediaDevices":
+        message = `このブラウザではカメラを使えません。${inAppHint}`;
+        break;
+      case "NotAllowedError":
+      case "SecurityError":
+        message = "カメラの使用が許可されていません。ブラウザの設定で、このサイトのカメラを「許可」にしてください。";
+        if (inApp) message += inAppHint;
+        break;
+      case "NotFoundError":
+      case "OverconstrainedError":
+        message = "カメラが見つかりません。";
+        break;
+      case "NotReadableError":
+      case "AbortError":
+        message = "カメラを起動できませんでした。他のアプリでカメラを使っていないか確認してください。";
+        break;
+      default:
+        message = "カメラを起動できませんでした。";
+        if (inApp) message += inAppHint;
+    }
+    return `${message}\n(${name})`;
+  }
 
   async function onScan(result) {
     const text = typeof result === 'string' ? result : result?.data;
