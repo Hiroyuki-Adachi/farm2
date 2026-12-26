@@ -34,7 +34,7 @@
         </tr>
       </thead>
       <tbody>
-        <% WorkKind.gaps.each do |work_kind| %>
+        <% WorkKind.for_organization(current_organization).gaps.each do |work_kind| %>
           <tr>
             <td><%= work_kind.broccoli_mark %></td>
             <td><%= work_kind.name %></td>
