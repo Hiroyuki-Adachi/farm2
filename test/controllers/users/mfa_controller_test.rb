@@ -34,18 +34,18 @@ class Users::MfaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "TOTP確認(コードが正しい)" do
-    totp = mock("totp")
-    totp.expects(:verify).with("123456", has_entries(drift_behind: 30, drift_ahead: 30)).returns(true)
-    @user.stubs(:totp).returns(totp)
-    @user.expects(:enable_totp!).returns(true)
+    @user.update!(otp_enabled: false, otp_secret: "JBSWY3DPEHPK3PXP")
 
-    patch users_mfa_path, params: { otp: "123456" }
+    patch users_mfa_path, params: { otp: @user.totp.now }
+
     assert_redirected_to menu_index_path
+    assert @user.reload.otp_enabled
+    assert_not_nil @user.otp_last_used_at
   end
 
   test "TOTP確認(コードが間違い)" do
     totp = mock("totp")
-    totp.expects(:verify).with("000000", has_entries(drift_behind: 30, drift_ahead: 30)).returns(false)
+    totp.expects(:verify).with("000000", has_entries(drift_behind: 30, drift_ahead: 30)).returns(nil)
     totp.expects(:provisioning_uri).with(@user.worker.name).returns("otpauth://totp/retry")
     @user.stubs(:totp).returns(totp)
 

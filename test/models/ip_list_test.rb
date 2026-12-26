@@ -52,35 +52,77 @@ class IpListTest < ActiveSupport::TestCase
     end
   end
 
-  test "ホワイトリスト(登録)" do
+  test "番号確認(開始)" do
+    ip = nil
     assert_difference('IpList.count') do
-      IpList.white_ip!('2.3.4.5', @user)
+      ip = IpList.start_confirmation!('2.3.4.5', @user)
     end
 
-    ip = IpList.last
     assert_equal '2.3.4.5', ip.ip_address.to_s
     assert_equal true, ip.white_flag
     assert_equal @user.id, ip.created_by
     assert_equal @user.login_name, ip.mail
-    assert_not_nil ip.hashed_token
-    assert_operator ip.confirmation_expired_at, :>, Time.current
+    assert_empty ip.hashed_token
+    assert ip.confirming?
     assert_nil ip.expired_on
+    assert_not(IpList.white_list.any? { |white| white.include?('2.3.4.5') })
   end
 
-  test "ホワイトリスト(ローカルIP除外)" do
-    assert_empty IpList.where(ip_address: '127.0.0.1', white_flag: true)
-
+  test "番号確認(開始)(ローカルIP除外)" do
     assert_no_difference('IpList.count') do
-      IpList.white_ip!('127.0.0.1', @user)
+      IpList.start_confirmation!('127.0.0.1', @user)
     end
   end
 
-  test "ホワイトリスト(認証)" do
-    ip = IpList.white_ip!('2.3.4.5', @user)
-    ip.token = "123456"
-    ip.save!
+  test "番号確認(開始)(IDが存在しない場合は認証できない)" do
+    ip = IpList.start_confirmation!('2.3.4.5', nil)
 
-    assert_equal true, ip.authenticate?("123456")
-    assert_equal false, ip.authenticate?("654321")
+    assert ip.confirming?
+    assert_nil ip.issue_token!
+    assert_nil ip.confirm!("123456")
+  end
+
+  test "番号確認(認証)" do
+    ip = IpList.start_confirmation!('2.3.4.5', @user)
+    token = ip.issue_token!
+
+    assert_match(/\A\d{6}\z/, token)
+    assert_nil ip.confirm!(token == "000000" ? "111111" : "000000")
+    assert_equal 1, @user.reload.failed_login_attempts
+    assert_equal @user, ip.confirm!(token)
+    assert_equal 0, @user.reload.failed_login_attempts
+    assert(IpList.white_list.any? { |white| white.include?('2.3.4.5') })
+  end
+
+  test "番号確認(番号の発行前は空の番号でも認証できない)" do
+    ip = IpList.start_confirmation!('2.3.4.5', @user)
+
+    assert_nil ip.confirm!("")
+    assert_nil ip.confirm!(nil)
+  end
+
+  test "番号確認(有効期限は番号の発行から数える)" do
+    freeze_time
+    ip = IpList.start_confirmation!('2.3.4.5', @user)
+    travel 9.minutes
+    token = ip.issue_token!
+    travel 9.minutes
+    assert ip.confirming?
+
+    travel 2.minutes
+    assert_nil ip.confirm!(token)
+    assert_equal 0, @user.reload.failed_login_attempts
+  end
+
+  test "番号確認(途中で別の利用者の確認に変わった場合は、元の番号で認証できない)" do
+    ip = IpList.start_confirmation!('2.3.4.5', @user)
+    token = ip.issue_token!
+    ip.created_user
+    other = users(:user_line_id_already_exists)
+    IpList.start_confirmation!('2.3.4.5', other)
+
+    assert_nil ip.confirm!(token)
+    assert_equal 0, @user.reload.failed_login_attempts
+    assert_equal 0, other.reload.failed_login_attempts
   end
 end

@@ -6,7 +6,7 @@
     <div class="col-md-6">
       <div class="input-group">
         <% 4.times do |index| %>
-          <%= select_tag("work_kinds[]", options_from_collection_for_select(WorkKind.landable.usual, :id, :name, @work_kind_ids[index]), {include_blank: true, class: "form-select"}) %>
+          <%= select_tag("work_kinds[]", options_from_collection_for_select(@work_kinds, :id, :name, @work_kind_ids[index]), {include_blank: true, class: "form-select"}) %>
         <% end %>
       </div>
     </div>
@@ -27,7 +27,7 @@
           <th>所有者</th>
           <th>作付</th>
           <% @work_kind_ids.each do |work_kind_id| %>
-            <th><%= WorkKind.find(work_kind_id).name %></th>
+            <th><%= @work_kind_names[work_kind_id.to_i] %></th>
           <% end %>
         </tr>
       </thead>

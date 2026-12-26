@@ -52,6 +52,7 @@ end
 namespace :tablets do
   root "sessions#new"
   resource :session, only: [:new]
+  resource :id_login, only: [:create, :edit, :update]
   resources :qr_login, param: :token, only: [:create] do
     member do
       get :qrcode

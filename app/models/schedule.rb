@@ -37,6 +37,7 @@ class Schedule < ApplicationRecord
   validates :name, length: { maximum: 40 }, if: proc { |x| x.name.present? }
   validate :validate_worked_at_system_period, if: :validate_worked_at_system_period?
   validate :validate_work_type_term, if: :validate_work_type_term?
+  validate :validate_other_masters, if: :becoming_not_farming?
 
   DISPLAY_DAYS = 60
 
@@ -161,12 +162,30 @@ class Schedule < ApplicationRecord
   end
 
   def for_farming_flag
-    if farming_flag_changed? && !farming_flag
-      self.work_kind_id = WorkKind.for_organization(organization_id).find_other.id
-      self.work_type_id = WorkType.for_organization(organization_id).find_other.id
+    if becoming_not_farming?
+      self.work_kind_id = other_work_kind.id
+      self.work_type_id = other_work_type.id
       self.minutes_flag = false
       self.work_flag = false
     end
+  end
+
+  def becoming_not_farming?
+    farming_flag_changed? && !farming_flag
+  end
+
+  def other_work_kind
+    WorkKind.for_organization(organization_id).find_other
+  end
+
+  def other_work_type
+    WorkType.for_organization(organization_id).find_other
+  end
+
+  # 農作業以外の予定は「その他」の作業種別・作業分類にするため、未登録の組織では登録できない(#1381)
+  def validate_other_masters
+    errors.add(:base, "「その他」の作業種別が登録されていないため、農作業以外の予定は登録できません。") unless other_work_kind
+    errors.add(:base, "「その他」の作業分類が登録されていないため、農作業以外の予定は登録できません。") unless other_work_type
   end
 
   def validate_worked_at_system_period?

@@ -16,7 +16,8 @@
         <%= form_with url: ip_lists_path(return_to: @return_to), class: "needs-validation", method: :post do |form| %>
           <%= hidden_field_tag :return_to, @return_to %>
           <div class="mb-3">
-            <%= form.text_field :login_name, maxlength: 12, required: true, class: "form-control form-control-lg rounded-0" %>
+            <%= form.label :login_name, "ユーザID", class: "form-label" %>
+            <%= form.text_field :login_name, autocomplete: "username", autocapitalize: "none", maxlength: 12, required: true, class: "form-control form-control-lg rounded-0" %>
           </div>
           <div class="d-grid">
             <%= form.submit "送信", class: "btn btn-primary" %>

@@ -20,7 +20,6 @@
 #  term(期)                                                 :integer          default(0), not null
 #  theme(画面テーマ)                                        :integer          default("light"), not null
 #  token(アクセストークン)                                  :string(36)       default(""), not null
-#  view_month(表示切替月)                                   :integer          default([1, 4, 8]), not null, is an Array
 #  created_at                                               :datetime         not null
 #  updated_at                                               :datetime         not null
 #  line_id                                                  :string(50)       default(""), not null
@@ -195,15 +194,18 @@ class User < ApplicationRecord
     ROTP::TOTP.new(otp_secret, issuer: organization.name)
   end
 
+  # 番号の再使用は、経過時間ではなく番号の時間枠で防ぐ(#1425)。
+  # otp_last_used_at には認証した時刻ではなく、使った番号の時間枠の開始時刻を保存する。
+  # 同時に送信されても同じ番号を2回使えないよう、判定から保存までを行ロックの中で行う。
   def totp_verify?(code)
     return false if totp.blank?
-    return false if otp_last_used_at.present? && otp_last_used_at > 30.seconds.ago
 
-    if totp.verify(code, drift_behind: 30, drift_ahead: 30)
-      update(otp_last_used_at: Time.current)
+    with_lock do
+      used_at = totp.verify(code.to_s, drift_behind: 30, drift_ahead: 30, after: otp_last_used_at)
+      next false if used_at.nil?
+
+      update_columns(otp_last_used_at: Time.zone.at(used_at), updated_at: Time.current)
       true
-    else
-      false
     end
   end
 

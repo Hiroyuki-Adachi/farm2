@@ -48,6 +48,10 @@ every 1.day, at: '04:40 am' do
   runner "CleanQrLoginSessionsJob.perform_now"
 end
 
+every 1.day, at: '04:50 am' do
+  runner "CleanTabletLoginChallengesJob.perform_now"
+end
+
 every 1.day, at: '07:05 am' do
   runner "CrawlJob.perform_now(perform_now: true)"
 end

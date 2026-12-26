@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgroonga"
@@ -937,6 +937,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
     t.index ["term", "organization_id"], name: "index_systems_on_term_and_organization_id", unique: true
   end
 
+  create_table "tablet_login_challenges", comment: "タブレットログイン番号認証", force: :cascade do |t|
+    t.string "token", limit: 36, null: false, comment: "認証識別子"
+    t.integer "user_id", comment: "利用者(IDが存在しない場合はNULL)"
+    t.string "hashed_code", limit: 64, default: "", null: false, comment: "ハッシュ化認証番号"
+    t.inet "ip_address", null: false, comment: "発行元IPアドレス"
+    t.datetime "sent_at", comment: "認証番号送信日時"
+    t.datetime "expires_at", null: false, comment: "有効期限"
+    t.datetime "consumed_at", comment: "使用日時"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ip_address", "created_at"], name: "index_tablet_login_challenges_on_ip_address_and_created_at"
+    t.index ["token"], name: "index_tablet_login_challenges_on_token", unique: true
+    t.index ["user_id", "sent_at"], name: "index_tablet_login_challenges_on_user_id_and_sent_at"
+  end
+
   create_table "task_comments", comment: "タスクコメント", force: :cascade do |t|
     t.bigint "task_id", null: false, comment: "対象タスクID"
     t.bigint "poster_id", null: false, comment: "投稿者ID"
@@ -1157,7 +1172,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
     t.integer "term", default: 0, null: false, comment: "期"
     t.integer "organization_id", default: 0, null: false, comment: "組織"
     t.integer "permission_id", default: 0, null: false, comment: "権限"
-    t.integer "view_month", default: [1, 4, 8], null: false, comment: "表示切替月", array: true
     t.integer "calendar_term", default: 2018, null: false, comment: "期(カレンダー)"
     t.string "token", limit: 36, default: "", null: false, comment: "アクセストークン"
     t.string "mail", limit: 255, default: "", null: false, comment: "メールアドレス"
