@@ -52,7 +52,7 @@
         </tr>
       </thead>
       <tbody>
-        <% Worker.gaps.each do |worker| %>
+        <% Worker.for_organization(current_organization).gaps.each do |worker| %>
           <tr>
             <td><%= worker.broccoli_mark %></td>
             <td><%= worker.name %></td>
