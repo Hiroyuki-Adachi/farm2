@@ -37,7 +37,8 @@ class TotalCostsController < ApplicationController
 
     respond_to do |format|
       format.html do
-        @work_kinds = WorkKind.where(id: errors.joins(:work).pluck("works.work_kind_id"))
+        @work_kinds = WorkKind.for_organization(current_organization)
+          .where(id: errors.joins(:work).pluck("works.work_kind_id"))
         render "errors"
       end
       format.csv { redirect_to total_costs_path }

@@ -4,7 +4,7 @@ class Statistics::AreasController < ApplicationController
   helper StatisticsHelper
 
   def index
-    @work_kinds = WorkKind.aggregatable
+    @work_kinds = WorkKind.for_organization(current_organization).aggregatable
     allowed_work_kind_ids = @work_kinds.map(&:id)
     requested_work_kind_id = params[:work_kind_id].presence&.to_i
     @selected_work_kind_id =
