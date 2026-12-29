@@ -133,6 +133,21 @@ class WorkerTest < ActiveSupport::TestCase
     assert_equal :admin, @worker.user.permission_id.to_sym
   end
 
+  test "同じ組織の作業者とブロッコリ記号が重複する場合は無効" do
+    workers(:worker2).update!(broccoli_mark: "A")
+    @worker.broccoli_mark = "A"
+
+    assert_not @worker.valid?
+    assert @worker.errors.of_kind?(:broccoli_mark, :taken)
+  end
+
+  test "別組織の作業者とはブロッコリ記号が重複しても有効" do
+    workers(:worker_other_org).update!(broccoli_mark: "A")
+    @worker.broccoli_mark = "A"
+
+    assert @worker.valid?
+  end
+
   test "別組織の世帯を指定した場合は無効" do
     @worker.home = homes(:home_other_org)
 

@@ -28,6 +28,19 @@ class Gaps::MonthlyReportsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "2015年 04月", @response.body
   end
 
+  test "GAP作業月毎記録表の作業者の凡例に他組織の作業者を表示しない" do
+    own_worker = workers(:worker1)
+    other_worker = workers(:worker_other_org)
+    own_worker.update!(broccoli_mark: "A")
+    other_worker.update!(broccoli_mark: "Z", family_name: "他組織凡例")
+
+    get gaps_monthly_reports_path
+
+    assert_response :success
+    assert_select "td", text: own_worker.name
+    assert_select "td", text: other_worker.name, count: 0
+  end
+
   private
 
   def create_other_organization_monthly_report_work

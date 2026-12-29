@@ -98,7 +98,7 @@ class Worker < ApplicationRecord
   validates :account_holder_name, format: { with: REG_HALF_WIDTH }, if: proc { |x| x.account_holder_name.present? }
 
   validates :display_order, numericality: { only_integer: true }, if: proc { |x| x.display_order.present? }
-  validates :broccoli_mark, uniqueness: true, if: proc { |x| x.broccoli_mark.present? }
+  validates :broccoli_mark, uniqueness: { scope: :organization_id }, if: proc { |x| x.broccoli_mark.present? }
   validate :office_role_only_user
   validate :home_belongs_to_same_organization
 
