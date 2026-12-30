@@ -1,4 +1,6 @@
 class PersonalInformations::Topics::WordsController < PersonalInformationsController
+  include NewsFeature
+
   before_action :build_user_words, only: [:edit]
   before_action :ensure_owned_user_words!, only: [:update]
 

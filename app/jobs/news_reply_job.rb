@@ -7,6 +7,7 @@ class NewsReplyJob < ApplicationJob
   def perform(user_id, word)
     user = User.find_by(id: user_id)
     return if user&.line_id.blank?
+    return unless user.organization.news_enabled?
 
     topics = Topic.by_word(word)
     if topics.empty?

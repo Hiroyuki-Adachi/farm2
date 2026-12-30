@@ -3,7 +3,7 @@
      basic: {label: "基本", attributes: %i[name workers_count lands_count machines_count chemicals_count daily_worker chemical_group_count location]},
      zengin: {label: "全銀", attributes: %i[consignor_code consignor_name bank_code branch_code account_type_id account_number]},
      work_defaults: {label: "作業種別の既定値", attributes: %i[broccoli_work_type_id broccoli_work_kind_id rice_planting_id whole_crop_work_kind_id contract_work_type_id maintenance_id cleaning_id harvesting_work_kind_id straw_id training_id truck_id]},
-     links: {label: "連携", attributes: %i[url line_channel_id line_channel_access_token line_channel_secret print_job_timeout_minutes]}
+     links: {label: "連携", attributes: %i[url line_channel_id line_channel_access_token line_channel_secret news_enabled print_job_timeout_minutes]}
    } %>
 <% if @printer_token %>
   <% content_for :head do %>
@@ -170,6 +170,16 @@
             </div>
           </div>
         <% end %>
+      </div>
+      <h2 class="h5 mt-2">ニュース</h2>
+      <div class="row">
+        <div class="field mb-3 col-md-9">
+          <div class="form-check form-switch">
+            <%= f.check_box :news_enabled, {class: "form-check-input", role: "switch"} %>
+            <%= f.label :news_enabled, class: "form-check-label" %>
+          </div>
+          <div class="form-text">有効にすると、外部のニュースサイトから記事を収集し、画面への表示とLINE・メールでの配信を行います</div>
+        </div>
       </div>
       <h2 class="h5 mt-2">印刷エージェント</h2>
       <div class="row">

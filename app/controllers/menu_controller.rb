@@ -13,7 +13,7 @@ class MenuController < ApplicationController
     @land_costs = LandCost.newest(Time.zone.today).where(land_id: @lands.map(&:land_id))
     @lands = WorkLandDecorator.decorate_collection(@lands).group_by(&:land)
     @minute = Minute.for_personal(current_user.worker).last&.decorate
-    @user_topics = UserTopic.current_topics(current_user).pc
+    @user_topics = current_organization.news_enabled? ? UserTopic.current_topics(current_user).pc : UserTopic.none
     @tasks = Task.for_organization(current_organization).by_worker(current_user.worker)
       .opened.planned_start.with_unread_count(current_user.worker.id)
       .decorate(context: { current_worker: current_user.worker })

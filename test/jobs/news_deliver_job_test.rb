@@ -110,6 +110,18 @@ class NewsDeliverJobTest < ActiveJob::TestCase
     assert_nil channel_token_for_news_deliver
   end
 
+  # #1443
+  test "ニュース機能が無効な組織の利用者には配信せず未読のままにする" do
+    users(:user_line_id_already_exists).organization.update!(news_enabled: false)
+    LineHookService.expects(:push_messages).never
+
+    assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+      NewsDeliverJob.perform_now
+    end
+
+    assert_not user_topics(:free_unread).reload.read_flag
+  end
+
   private
 
   def mark_other_topics_as_read(user_topic)

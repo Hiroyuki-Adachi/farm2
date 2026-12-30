@@ -39,7 +39,7 @@ class WorkerDecorator < Draper::Decorator
   end
 
   def delivery_mark
-    model.user&.topic_delivery_enabled? ? "◯" : ""
+    model.user&.organization&.news_enabled? && model.user.topic_delivery_enabled? ? "◯" : ""
   end
 
   def otp_mark

@@ -69,4 +69,18 @@ class CrawlJobTest < ActiveJob::TestCase
     end
     assert_match("One or more crawlers failed:", error.message)
   end
+
+  # #1443
+  test "ニュース機能を使う組織がなければ何もしない" do
+    Organization.find_each { |organization| organization.update!(news_enabled: false) }
+    CrawlJob.ordered_classes.each do |job_class|
+      job_class.expects(:perform_now).never
+      job_class.expects(:perform_later).never
+    end
+    Topic.expects(:old).never
+    UserWord.expects(:match_all_topics!).never
+
+    CrawlJob.new.perform(perform_now: true)
+    CrawlJob.new.perform(perform_now: false)
+  end
 end

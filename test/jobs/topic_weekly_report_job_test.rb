@@ -59,4 +59,13 @@ class TopicWeeklyReportJobTest < ActiveJob::TestCase
     LineHookService.expects(:push_message).with("fake-line-id", anything, options)
     perform_enqueued_jobs { job.perform_now }
   end
+
+  # #1443
+  test "ニュース機能を使う組織がなければ0件でも通知しない" do
+    Organization.find_each { |organization| organization.update!(news_enabled: false) }
+    Topic.destroy_all
+    LineHookService.expects(:push_message).never
+
+    TopicWeeklyReportJob.perform_now
+  end
 end

@@ -27,15 +27,10 @@ class LineHookService
     return unlink_line_id(reply_token, user) if unlink_message?
 
     if (word = news_keyword)
-      if word.length < MIN_NEWS_KEYWORD_LENGTH
-        reply(reply_token, I18n.t('line_reply.news_keyword_too_short'))
-        return false
-      end
-      NewsReplyJob.perform_later(user.id, word)
-      return true
+      return reply_news(reply_token, user, word)
     end
 
-    reply(reply_token, "#{user.worker.name}さん、こんにちは😀\n\n#{I18n.t('line_hook.help')}")
+    reply(reply_token, "#{user.worker.name}さん、こんにちは😀\n\n#{help_message(user)}")
     true
   rescue StandardError => e
     Rails.logger.error("LineHookService Error: #{e.message}")
@@ -163,6 +158,25 @@ class LineHookService
 
   def reply(reply_token, message)
     self.class.send_reply(reply_token, message, channel_access_token: @channel_access_token)
+  end
+
+  def reply_news(reply_token, user, word) # rubocop:disable Naming/PredicateMethod
+    unless user.organization.news_enabled?
+      reply(reply_token, I18n.t('line_reply.news_disabled'))
+      return false
+    end
+
+    if word.length < MIN_NEWS_KEYWORD_LENGTH
+      reply(reply_token, I18n.t('line_reply.news_keyword_too_short'))
+      return false
+    end
+
+    NewsReplyJob.perform_later(user.id, word)
+    true
+  end
+
+  def help_message(user)
+    I18n.t(user.organization.news_enabled? ? 'line_hook.help' : 'line_hook.help_without_news')
   end
 
   def token_message?

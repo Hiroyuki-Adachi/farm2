@@ -88,6 +88,7 @@ class OrganizationsController < ApplicationController
         :truck_id,
         :location,
         :print_job_timeout_minutes,
+        :news_enabled,
         :line_channel_id, *LINE_CHANNEL_SECRETS
       ])
   end

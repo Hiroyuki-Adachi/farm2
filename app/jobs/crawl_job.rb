@@ -7,6 +7,9 @@ class CrawlJob < ApplicationJob
   START_DAY = 7
 
   def perform(perform_now: false)
+    # #1443 ニュース機能を使う組織がなければ、外部サイトへアクセスしない
+    return unless Organization.news_enabled.exists?
+
     Topic.old(START_DAY).destroy_all
     run_crawlers(perform_now: perform_now)
     UserWord.match_all_topics!

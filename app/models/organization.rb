@@ -17,6 +17,7 @@
 #  location(位置)                                            :point            default(#<struct ActiveRecord::Point x=35.0, y=135.0>), not null
 #  machines_count(作業日報の機械数)                          :integer          default(8), not null
 #  name(組織名称)                                            :string(20)       not null
+#  news_enabled(ニュース機能の利用)                          :boolean          default(FALSE), not null
 #  print_job_timeout_minutes(印刷指示のタイムアウト(分))     :integer          default(10), not null
 #  printer_token_digest(印刷エージェントのトークン(SHA-256)) :string(64)
 #  term(現在の年度(期))                                      :integer          default(0), not null
@@ -88,6 +89,9 @@ class Organization < ApplicationRecord
 
   has_many :users, dependent: :destroy
   has_many :systems, dependent: :destroy
+
+  # #1443 ニュース機能(クロール・配信・画面表示)を使う組織
+  scope :news_enabled, -> { where(news_enabled: true) }
 
   # 印刷エージェント(ラズパイ)の認証トークン。DBにはSHA-256だけを保存する
   def self.authenticate_printer_token(token)

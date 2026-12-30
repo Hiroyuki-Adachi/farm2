@@ -2,6 +2,9 @@ class TopicWeeklyReportJob < ApplicationJob
   queue_as :default
 
   def perform
+    # #1443 クロールを止めている間は0件が正常なので、警告を送らない
+    return unless Organization.news_enabled.exists?
+
     # 事務局(システム管理者)向けの運用通知なので、組織スコープの対象外とする(#1245)。
     # 組織別のLINEチャネル(organizations.line_channel_access_token)は使わず、
     # グローバル設定(credentials)の secretariant_id とチャネルから送る。
