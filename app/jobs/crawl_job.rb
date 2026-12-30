@@ -6,10 +6,11 @@ class CrawlJob < ApplicationJob
 
   START_DAY = 7
 
-  def perform(perform_now: false)
-    # #1443 ニュース機能を使う組織がなければ、外部サイトへアクセスしない
-    return unless Organization.news_enabled.exists?
+  # #1443 ニュース機能を使う組織がなければ、外部サイトへアクセスしない。
+  # 継承先の各クローラーの実行時にも確認し、登録済みのジョブも止める。
+  before_perform { throw :abort unless Organization.news_enabled.exists? }
 
+  def perform(perform_now: false)
     Topic.old(START_DAY).destroy_all
     run_crawlers(perform_now: perform_now)
     UserWord.match_all_topics!

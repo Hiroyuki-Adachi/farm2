@@ -80,7 +80,15 @@ class CrawlJobTest < ActiveJob::TestCase
     Topic.expects(:old).never
     UserWord.expects(:match_all_topics!).never
 
-    CrawlJob.new.perform(perform_now: true)
-    CrawlJob.new.perform(perform_now: false)
+    CrawlJob.perform_now(perform_now: true)
+    CrawlJob.perform_now(perform_now: false)
+  end
+
+  test "登録済みのクローラーも、実行時にニュース機能が無効なら外部サイトへアクセスしない" do
+    CrawlJob.ordered_classes.each(&:perform_later)
+    Organization.find_each { |organization| organization.update!(news_enabled: false) }
+    Mechanize.any_instance.expects(:get).never
+
+    assert_performed_jobs(CrawlJob.ordered_classes.size) { perform_enqueued_jobs }
   end
 end
