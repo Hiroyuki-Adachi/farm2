@@ -75,6 +75,11 @@ class Users::LineHooksControllerTest < ActionDispatch::IntegrationTest
 
   private
 
+  # LineHookJob は専用のアダプタを持つため、テスト用のアダプタを明示して置き換える
+  def queue_adapter_for_test
+    ActiveJob::QueueAdapters::TestAdapter.new
+  end
+
   def payload(message: { type: 'text', text: 'token=abcdefg' }, source: { userId: @line_user_id, type: 'user' })
     { events: [{ type: 'message', message: message, source: source, replyToken: @reply_token }] }
   end
