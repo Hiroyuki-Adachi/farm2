@@ -17,6 +17,7 @@
 #  location(位置)                                            :point            default(#<struct ActiveRecord::Point x=35.0, y=135.0>), not null
 #  machines_count(作業日報の機械数)                          :integer          default(8), not null
 #  name(組織名称)                                            :string(20)       not null
+#  news_enabled(ニュース機能の利用)                          :boolean          default(FALSE), not null
 #  print_job_timeout_minutes(印刷指示のタイムアウト(分))     :integer          default(10), not null
 #  printer_token_digest(印刷エージェントのトークン(SHA-256)) :string(64)
 #  term(現在の年度(期))                                      :integer          default(0), not null

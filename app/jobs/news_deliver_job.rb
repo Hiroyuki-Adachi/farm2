@@ -2,7 +2,8 @@ class NewsDeliverJob < ApplicationJob
   queue_as :default
 
   def perform
-    User.where(id: UserTopic.unreaded.select(:user_id)).includes(:worker, :organization).find_each do |user|
+    users = User.where(id: UserTopic.unreaded.select(:user_id), organization_id: Organization.news_enabled.select(:id))
+    users.includes(:worker, :organization).find_each do |user|
       next unless user.linable? || user.mailable?
 
       user_topics = deliverable_topics(user)

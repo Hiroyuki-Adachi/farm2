@@ -1,4 +1,6 @@
 class Users::WordsController < ApplicationController
+  include NewsFeature
+
   before_action :ensure_owned_user_words!, only: [:create]
 
   def new

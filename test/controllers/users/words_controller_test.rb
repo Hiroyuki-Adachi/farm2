@@ -99,4 +99,17 @@ class Users::WordsControllerTest < ActionDispatch::IntegrationTest
     assert_response :service_unavailable
     assert_equal "other-word", other_user_word.reload.word
   end
+
+  # #1443
+  test "ニュース機能が無効なら検索ワードの画面は開けず、登録済みのワードは残る" do
+    @user.organization.update!(news_enabled: false)
+
+    assert_no_difference("UserWord.count") do
+      get new_users_word_path
+      assert_response :service_unavailable
+
+      post users_words_path, params: { user: { user_words_attributes: [{ word: "test" }] } }
+      assert_response :service_unavailable
+    end
+  end
 end

@@ -1,4 +1,6 @@
 class PersonalInformations::TopicsController < PersonalInformationsController
+  include NewsFeature
+
   def index
     @user_topics = UserTopic.current_topics(@worker.user).sp
     @search_words = @current_user.user_words.order(:id).pluck(:word).join("、")

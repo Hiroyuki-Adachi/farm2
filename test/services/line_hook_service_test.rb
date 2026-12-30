@@ -117,4 +117,27 @@ class LineHookServiceTest < ActiveSupport::TestCase
       service.call(@reply_token)
     end
   end
+
+  # #1443
+  test 'ニュース機能が無効ならニュースを検索せず、休止中と返信する' do
+    @linked_user.organization.update!(news_enabled: false)
+    LineHookService.expects(:send_reply).with(@reply_token, I18n.t('line_reply.news_disabled'), anything)
+
+    assert_no_enqueued_jobs(only: NewsReplyJob) do
+      assert_not LineHookService.new('田植えのニュース', @linked_user.line_id).call(@reply_token)
+    end
+  end
+
+  test 'ヘルプのニュースの案内は、ニュース機能が有効なときだけ表示する' do
+    messages = []
+    LineHookService.stubs(:send_reply).with { |_token, message, *| messages << message }
+
+    LineHookService.new('hello', @linked_user.line_id).call(@reply_token)
+    @linked_user.organization.update!(news_enabled: false)
+    LineHookService.new('hello', @linked_user.line_id).call(@reply_token)
+
+    assert_includes messages.first, "ニュース"
+    assert_includes messages.last, "作業予定の事前連絡"
+    assert_not_includes messages.last, "ニュース"
+  end
 end

@@ -83,6 +83,14 @@ class WorkerDecoratorTest < ActiveSupport::TestCase
     assert_equal "◯", decorate(worker).delivery_mark
   end
 
+  # #1443
+  test "ニュース機能が無効な組織では配信を空欄にする" do
+    worker = workers(:worker1)
+    worker.user.organization.update!(news_enabled: false)
+
+    assert_equal "", decorate(worker).delivery_mark
+  end
+
   test "OTPが有効なら丸印を返す" do
     worker = Worker.new
     worker.build_user(otp_enabled: true)

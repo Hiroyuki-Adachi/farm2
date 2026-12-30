@@ -133,6 +133,16 @@ class NewsReplyJobTest < ActiveJob::TestCase
     assert_equal "org-token-1244", channel_token_for_news_reply(user, "該当なしのワード1244", :push_message)
   end
 
+  # #1443
+  test "ニュース機能が無効な組織の利用者には送信しない" do
+    user = users(:user_line_id_already_exists)
+    user.organization.update!(news_enabled: false)
+    LineHookService.expects(:push_messages).never
+    LineHookService.expects(:push_message).never
+
+    NewsReplyJob.perform_now(user.id, @word)
+  end
+
   private
 
   def channel_token_for_news_reply(user, word, method_name)

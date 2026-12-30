@@ -23,4 +23,23 @@ class PersonalInformations::TopicsControllerTest < ActionDispatch::IntegrationTe
     topic.reload
     assert topic.readed?
   end
+
+  # #1443
+  test "ニュース機能が無効ならTOPICSの画面は開けず、メニューにも表示しない" do
+    topics_path = personal_information_topics_path(personal_information_token: @user.token)
+    get personal_information_path(token: @user.token)
+    assert_select "#navbar_farm2 a[href='#{topics_path}']"
+
+    @user.organization.update!(news_enabled: false)
+
+    get personal_information_path(token: @user.token)
+    assert_response :success
+    assert_select "#navbar_farm2 a[href='#{topics_path}']", count: 0
+
+    get topics_path
+    assert_response :service_unavailable
+
+    get personal_information_edit_topics_words_path(personal_information_token: @user.token)
+    assert_response :service_unavailable
+  end
 end
